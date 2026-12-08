@@ -340,6 +340,19 @@ async function consegnaMon(val){await vai('mon');const v=rb.pacco?rb.pacco.v:val
   await tw(pc.volo,{x:MON.x+MON.w/2,y:MON.y+MON.h/2},380);pc.volo=null;pc.mon=val;S.ding();saltello();}
 async function entraRam(i,v){marca('ramEntra');rb.pacco=null;pc.volo={x:rb.x+34,y:rb.y-50,v};
   await tw(pc.volo,{x:450+18+i*70+31,y:150},420);pc.volo=null;pc.ram[i]=v;S.ram();saltello(18);}
+// i dati viaggiano da soli lungo il cavo BUS: tastiera → RAM → (CPU) → monitor. Il robottino BIT non li porta: li guarda arrivare.
+const SL=i=>[450+18+i*70+31,150];
+const R_KB_RAM=i=>[[SPK.kb,470],[SPK.kb,BUSY],[SPK.ram,BUSY],[SPK.ram,236],SL(i)];
+const R_RAM_MON=i=>[SL(i),[SPK.ram,236],[SPK.ram,BUSY],[SPK.mon,BUSY],[SPK.mon,226],[MON.x+MON.w/2,MON.y+MON.h/2]];
+const R_RAM_CPU=i=>[SL(i),[SPK.ram,236],[SPK.ram,BUSY],[SPK.cpu,470],[SPK.cpu,540]];
+const R_CPU_RAM=i=>[[SPK.cpu,540],[SPK.cpu,BUSY],[SPK.ram,236],SL(i)];
+const DRW=[DSK.x+14-38+(DSK.w-28)/2,DSK.y+14+62+27];
+const R_RAM_DSK=i=>[SL(i),[SPK.ram,236],[SPK.ram,BUSY],[SPK.dsk,BUSY],[SPK.dsk,450],DRW];
+const R_DSK_RAM=i=>[DRW,[SPK.dsk,450],[SPK.dsk,BUSY],[SPK.ram,BUSY],[SPK.ram,236],SL(i)];
+async function scorri(pts,v){pc.volo={x:pts[0][0],y:pts[0][1],v};S.passetti();
+  for(const [x,y] of pts.slice(1)){const d=Math.hypot(x-pc.volo.x,y-pc.volo.y);if(d>1)await tw(pc.volo,{x,y},Math.max(150,d/.8),t=>t);}pc.volo=null;}
+async function mandaRam(i,v){marca('ramEntra');await scorri(R_KB_RAM(i),v);pc.ram[i]=v;S.ram();saltello(18);}
+async function mandaMon(i,val){marca('ramMonitor');await scorri(R_RAM_MON(i),pc.ram[i]);pc.mon=val;S.ding();saltello();}   // la RAM tiene l'originale, al monitor arriva una copia
 function metti(k){rb.x=ST[k][0];rb.y=ST[k][1];rb.sta=k;rb.dir=1;}
 async function scenaOps(partenza,arrivo){ // buccia di banana a metà strada: il robottino scivola e il pacco vola
   const A=ST[partenza],B=ST[arrivo],mx=(A[0]+B[0])/2,p=rb.pacco;S.passetti();
@@ -378,31 +391,32 @@ async function aspettaClic(k){preparaClic(k);
   await prossimoClic(h=>h.k===k);pc.attRam=pc.attSalva=pc.attPower=pc.attApri=false;}
 function attivi(n){pc.attivi={kb:true,mon:true};if(n>=1)pc.attivi.ram=true;if(n>=2)pc.attivi.cpu=true;if(n>=3)pc.attivi.dsk=true;}
 function nuovoPezzo(k,frase){pc.nuovo[k]=0;S.nuovo();if(frase)di(frase);}
-async function livello1(){   // la catena vera c'è subito: tastiera → RAM → monitor. Nessun tasto è sbagliato.
+async function livello1(){   // la catena vera c'è subito: tastiera → RAM → monitor, lungo il cavo BUS. Nessun tasto è sbagliato.
   ripristinaPC();attivi(1);metti('kb');rb.pacco=null;rb.faccia='felice';let dettaMon=false,detta=false;
-  biglietto=[{t:'l'}];ammetti=true;nuovoPezzo('ram',FRASI.ram[0]);await Wt(900);di(FRASI.tast[0]);await Wt(900);
+  biglietto=[{t:'l'}];ammetti=true;di('Io sono BIT! Il cavo BUS porta i dati da un pezzo all\'altro.');await Wt(2600);
+  nuovoPezzo('ram',FRASI.ram[0]);await Wt(900);di(FRASI.tast[0]);await Wt(900);
   for(let r=0;r<3;r++){
     biglietto=[{t:'l'}];pc.mon=null;pc.ram=[];rb.faccia='ok';await Wt(300);
-    const v=await aspettaTasto();await tastoPremuto(v);rb.pacco={v};biglietto[0].v=v;
-    await vai('ram');await entraRam(0,v);if(!detta){detta=true;di(FRASI.ram[1]);}await Wt(900);   // il tasto sta nella RAM
-    const w=pc.ram[0];rb.pacco={v:w};pc.ram[0]=null;S.ram();await consegnaMon(w);               // poi la RAM lo porta al monitor
+    const v=await aspettaTasto();await tastoPremuto(v);biglietto[0].v=v;
+    await mandaRam(0,v);if(!detta){detta=true;di(FRASI.ram[1]);}await Wt(900);    // il tasto viaggia sul BUS fino alla RAM e ci resta
+    await mandaMon(0,v);                                                          // la RAM ne manda una copia al monitor
     rb.faccia='felice';coriandoli(MON.x+MON.w/2,MON.y+MON.h/2,26);biglietto[0].fatto=true;
-    if(!dettaMon){dettaMon=true;di(FRASI.mon[1]);}await Wt(1500);pc.mon=null;rb.faccia='ok';await vai('kb');
+    if(!dettaMon){dettaMon=true;di(FRASI.mon[1]);}await Wt(1500);pc.mon=null;rb.faccia='ok';
   }
   pc.disegno=true;await Wt(300);di(FRASI.mon[0]);await vittoria();}
-async function livello2(){   // due tasti qualsiasi finiscono nella RAM, poi vanno al monitor
+async function livello2(){   // due tasti qualsiasi viaggiano sul BUS fino alla RAM, poi la RAM manda una copia al monitor
   ripristinaPC();attivi(1);metti('kb');rb.pacco=null;rb.faccia='ok';
   let detta=false;
   for(let r=0;r<2;r++){
     pc.ram=[];pc.mon=null;biglietto=[{t:'l'},{t:'l'}];if(!detta){ammetti=true;await Wt(300);}
     for(let i=0;i<2;i++){
-      const v=await aspettaTasto();await tastoPremuto(v);rb.pacco={v};biglietto[i].v=v;
-      await vai('ram');await entraRam(i,v);biglietto[i].fatto=true;detta=true;await vai('kb');
+      const v=await aspettaTasto();await tastoPremuto(v);biglietto[i].v=v;
+      await mandaRam(i,v);biglietto[i].fatto=true;detta=true;
     }
     biglietto=[{t:'ram'},{t:'freccia'},{t:'mon'}];di('Tocca la RAM del computer!');await aspettaClic('ram');S.clic();taci();
     let testo='';
-    for(let i=0;i<2;i++){await vai('ram');const v=pc.ram[i];rb.pacco={v};pc.ram[i]=null;S.ram();testo+=v;await consegnaMon(testo);}
-    coriandoli(MON.x+MON.w/2,MON.y+MON.h/2,26);rb.faccia='felice';await Wt(1300);rb.faccia='ok';pc.mon=null;await vai('kb');
+    for(let i=0;i<2;i++){testo+=pc.ram[i];await mandaMon(i,testo);}
+    coriandoli(MON.x+MON.w/2,MON.y+MON.h/2,26);rb.faccia='felice';await Wt(1300);rb.faccia='ok';pc.mon=null;
   }
   taci();await vittoria();}
 async function livello3(){
@@ -412,34 +426,33 @@ async function livello3(){
     pc.ram=[];pc.mon=null;pc.cpuRis=null;
     biglietto=[{t:'l'},{t:'o',v:'+'},{t:'l'},{t:'o',v:'='}];if(r===0){ammetti=true;nuovoPezzo('cpu',FRASI.cpu[0]);await Wt(900);}
     for(let i=0;i<4;i++){
-      const v=await aspettaTasto();await tastoPremuto(v);rb.pacco={v};   // cifre: qualsiasi; + e = sono gli unici tasti accesi quando servono
-      seq[i]=v;biglietto[i].v=v;biglietto[i].fatto=true;if(i<3){await vai('ram');await entraRam(i,v);await vai('kb');}else rb.pacco=null;
+      const v=await aspettaTasto();await tastoPremuto(v);   // cifre: qualsiasi; + e = sono gli unici tasti accesi quando servono
+      seq[i]=v;biglietto[i].v=v;biglietto[i].fatto=true;if(i<3)await mandaRam(i,v);
     }
     const val=String(parseInt(seq[0])+parseInt(seq[2]));
-    await vai('ram');pc.ram=[];rb.pacco={v:seq[0]+'+'+seq[2]};await vai('cpu');
-    const pv=rb.pacco.v;rb.pacco=null;pc.cpuPacco={v:pv,ap:0,s:1};await tw(pc.cpuPacco,{ap:1},550);          // il pacco si apre sulla CPU
+    await scorri(R_RAM_CPU(0),seq[0]+'+'+seq[2]);                  // la CPU legge dalla RAM: i dati viaggiano sul BUS
+    pc.cpuPacco={v:seq[0]+'+'+seq[2],ap:0,s:1};await tw(pc.cpuPacco,{ap:1},550);          // il pacco si apre sulla CPU
     marca('cpuCalcola');pc.cpuOn=true;for(let i=0;i<24;i++){pc.cpuGira+=.3;if(i%8===0)S.bip();await Wt(60);}
     await tw(pc.cpuPacco,{s:0},300);pc.cpuPacco=null;pc.cpuOn=false;pc.cpuGira=0;pc.cpuRis=val;pc.cpuRisS=0;tw(pc,{cpuRisS:1},420,easeOutBack).catch(()=>{});S.ding();if(r===0)di(FRASI.cpu[1]);await Wt(1500);
-    pc.cpuRis=null;rb.pacco={v:val};await vai('ram');pc.ram[0]=val;rb.pacco=null;S.ram();await Wt(400);
-    pc.ram=[];rb.pacco={v:val};await consegnaMon(val);coriandoli(MON.x+MON.w/2,MON.y+MON.h/2,26);rb.faccia='felice';
-    await Wt(1300);if(r===0){di(FRASI.cpu[2]);await Wt(2400);}rb.faccia='ok';pc.mon=null;await vai('kb');
+    pc.cpuRis=null;await scorri(R_CPU_RAM(0),val);pc.ram=[val];S.ram();await Wt(500);        // il risultato torna nella RAM
+    await mandaMon(0,val);coriandoli(MON.x+MON.w/2,MON.y+MON.h/2,26);rb.faccia='felice';
+    await Wt(1300);if(r===0){di(FRASI.cpu[2]);await Wt(2400);}rb.faccia='ok';pc.mon=null;
   }
   taci();await vittoria();}
 async function livello4(){
-  ripristinaPC();attivi(2);metti('mon');rb.pacco=null;rb.faccia='ok';pc.ram=['8'];pc.mon='8';
+  ripristinaPC();attivi(2);metti('kb');rb.pacco=null;rb.faccia='ok';pc.ram=['8'];pc.mon='8';
   await Wt(200);attivi(3);biglietto=[{t:'salva'},{t:'spegni'},{t:'accendi'},{t:'disco'}];preparaClic('salva');ammetti=true;nuovoPezzo('dsk',FRASI.hd[0]);await Wt(900);
-  await vai('ram');
-  await aspettaClic('salva');S.clic();biglietto[0].fatto=true;rb.pacco={v:'8'};pc.ram=[];await vai('dsk');
-  marca('discoSalva');S.ronzio();await tw(pc,{cassetto:1},380,easeOutBack);rb.pacco=null;pc.volo={x:ST.dsk[0],y:ST.dsk[1]-60,v:'8'};      // il cassetto si apre, il pacco ci cade dentro
-  await tw(pc.volo,{x:DSK.x+14-38+(DSK.w-28)/2,y:DSK.y+14+62+27},440);pc.volo=null;pc.dskPacco={v:'8'};await Wt(300);
-  await tw(pc,{cassetto:0},400,easeInBack);pc.dskPacco=null;pc.dsk='8';S.ding();await Wt(500);await vai('ram');
+  await aspettaClic('salva');S.clic();biglietto[0].fatto=true;
+  marca('discoSalva');S.ronzio();await tw(pc,{cassetto:1},380,easeOutBack);await scorri(R_RAM_DSK(0),'8');      // una copia viaggia sul BUS fino al disco, la RAM tiene l'originale
+  pc.dskPacco={v:'8'};await Wt(300);
+  await tw(pc,{cassetto:0},400,easeInBack);pc.dskPacco=null;pc.dsk='8';S.ding();await Wt(500);
   await aspettaClic('power');S.clic();biglietto[1].fatto=true;pc.acceso=false;pc.mon=null;sbuffi(600,160,8);pc.ram=[];S.pop();di(FRASI.ram[2]);await Wt(2800);
   taci();await aspettaClic('power');S.clic();taci();biglietto[2].fatto=true;pc.acceso=true;S.bip();await Wt(1200);
-  await aspettaClic('disco');S.clic();biglietto[3].fatto=true;await vai('dsk');
-  marca('discoRestituisce');S.ronzio();await tw(pc,{cassetto:1},380,easeOutBack);pc.dskPacco={v:'8'};pc.dsk=null;await Wt(350);      // il cassetto si apre e restituisce il pacco
-  pc.dskPacco=null;pc.volo={x:DSK.x+14-38+(DSK.w-28)/2,y:DSK.y+14+62+27,v:'8'};await tw(pc.volo,{x:ST.dsk[0],y:ST.dsk[1]-60},400);pc.volo=null;rb.pacco={v:'8'};
+  await aspettaClic('disco');S.clic();biglietto[3].fatto=true;
+  marca('discoRestituisce');S.ronzio();await tw(pc,{cassetto:1},380,easeOutBack);pc.dskPacco={v:'8'};pc.dsk=null;await Wt(350);      // il cassetto si apre e restituisce il dato
+  pc.dskPacco=null;await scorri(R_DSK_RAM(0),'8');pc.ram=['8'];S.ram();
   await tw(pc,{cassetto:0},380,easeInBack);
-  await vai('ram');await entraRam(0,'8');await Wt(500);rb.pacco={v:'8'};pc.ram=[];await consegnaMon('8');coriandoli(MON.x+MON.w/2,MON.y+MON.h/2,30);rb.faccia='felice';
+  await Wt(500);await mandaMon(0,'8');coriandoli(MON.x+MON.w/2,MON.y+MON.h/2,30);rb.faccia='felice';
   di(FRASI.hd[1]);await Wt(2800);
   taci();await vittoria();}
 
@@ -645,7 +658,8 @@ function disegna(){hit=[];
     if(pc.attivi.dsk){disegnaDSK(pc.attSalva,pc.attApri);disegnaPOWER(pc.attPower);}else segnaposto(DSK.x,DSK.y,DSK.w,DSK.h);
     if(pc.banana){g.save();g.translate(pc.banana.x,pc.banana.y);g.rotate(-.2);g.fillStyle='#ffe135';g.beginPath();g.moveTo(-26,-6);g.quadraticCurveTo(0,28,30,-14);g.quadraticCurveTo(2,10,-26,-6);g.fill();g.strokeStyle='#8a6d00';g.lineWidth=3;g.stroke();g.restore();}
     disegnaBiglietto();robot();if(pc.volo)pacco(pc.volo.x,pc.volo.y,pc.volo.v);
-    etichetta('TASTIERA',116,430,'kb');etichetta('MONITOR',MON.x+MON.w/2,258,'mon');
+    etichetta('TASTIERA',116,430,'kb');etichetta('BUS',880,BUSY-54,'bus');if(modo()==='pc'){rr(rb.x-34,rb.y-196,68,30,15,'#fff7d6','#d9a21c',4);txt('BIT',rb.x,rb.y-181,19,SCU);}   // il cavo si chiama BUS, il robottino si chiama BIT
+    etichetta('MONITOR',MON.x+MON.w/2,258,'mon');
     if(pc.attivi.ram)etichetta('RAM',600,250,'ram');if(pc.attivi.cpu)etichetta('CPU',600,692,'cpu');if(pc.attivi.dsk)etichetta('DISCO',1130,692,'dsk');
     disegnaZoomKB(attesaTasti());
     disegnaBolla(740,548,262,140,true);
