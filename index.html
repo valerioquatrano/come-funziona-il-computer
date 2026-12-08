@@ -25,15 +25,18 @@ function adatta(){const s=Math.min(innerWidth/W,innerHeight/H);cv.style.width=W*
 addEventListener('resize',adatta);adatta();
 const MENU='https://valerioquatrano.github.io/giochi-junior/';
 const MUTO=!!navigator.webdriver;          // le prove automatiche non fanno mai rumore né voce
+// volume (utente 8/12/2026: «mi devi dare la possibilità di silenziare»): pulsante altoparlante in alto a sinistra, 3 stati: forte → piano → muto
+let VOLG=1;try{const v=localStorage.getItem('computer-vol');if(v!==null&&!isNaN(+v))VOLG=+v;}catch(e){}
+const muto=()=>MUTO||VOLG===0;
 
 // ---------- suoni: veri (Kenney CC0) con ripiego sintetizzato; voce registrata (ElevenLabs) ----------
 let AC=null;
-function audio(){if(MUTO)return null;if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}return AC;}
+function audio(){if(muto())return null;if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}return AC;}
 const EV={};function marca(n){EV[n]=(EV[n]||0)+1;if(window.__sulMarca)window.__sulMarca(n);}      // per le prove automatiche: «è successo X»
 // quando parla la voce (volume 1) i suoni scendono a .3: mai voce e suoni a volume pieno insieme
 let VOCI={},_voce=null,_voceGen=0,_inAttesa=null;const MANCANO=[];
 function voceInCorso(){return !!_voce&&!_voce.ended&&!_voce.paused;}
-const duck=()=>voceInCorso()?.3:1;
+const duck=()=>(voceInCorso()?.3:1)*VOLG;
 function tono(f,d,tipo='sine',vol=.18,f2=null,dopo=0){const a=audio();if(!a)return;vol*=duck();const o=a.createOscillator(),v=a.createGain(),t=a.currentTime+dopo;
   o.type=tipo;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
   v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(v).connect(a.destination);o.start(t);o.stop(t+d+.02);}
@@ -57,10 +60,10 @@ const S={
   nuovo:()=>{[440,554,659].forEach((f,i)=>tono(f,.15,'triangle',.14,null,i*.08));},
 };
 // ogni suono ha il suo file vero: RAM = ram-entra, CPU = cpu, disco = disco, errore.ogg solo per gli errori veri
-const CAMP={tasto:'tasto',clic:'tasto',passetti:'passo-bus',ram:'ram-entra',bip:'cpu',ronzio:'disco',pop:'ram-svuota',ding:'blocco',passo:'passo',boing:'errore',bonk:'errore',fanfara:'fine-livello'};
+const CAMP={tasto:'tasto',clic:'tasto',passetti:'passo-bus',ram:'ram-entra',bip:'cpu',ronzio:'disco',pop:'ram-svuota',ding:'blocco',passo:'passo',boing:'errore',bonk:'errore',};   // fanfara: niente file, sempre il motivetto che SALE (do-mi-sol-do) così la vittoria suona da vittoria (utente 8/12/2026)
 const VOLCAMP={passo:.5,passetti:.5,clic:.45};
 const _cache={},_attivi=[];
-function camp(nome,vol){if(MUTO)return false;let a=_cache[nome];if(!a){a=_cache[nome]=new Audio('suoni/'+nome+'.ogg');a.preload='auto';a.addEventListener('error',()=>{a._rotto=true;});}
+function camp(nome,vol){if(muto())return true;let a=_cache[nome];if(!a){a=_cache[nome]=new Audio('suoni/'+nome+'.ogg');a.preload='auto';a.addEventListener('error',()=>{a._rotto=true;});}
   if(a._rotto)return false;try{const c=a.cloneNode();c.volume=Math.min(1,(vol||.7)*duck());_attivi.push(c);
     c.addEventListener('ended',()=>{const i=_attivi.indexOf(c);if(i>=0)_attivi.splice(i,1);});c.play().catch(()=>{});return true;}catch(e){return false;}}
 for(const k in CAMP){const sint=S[k];S[k]=(...x)=>{if(!camp(CAMP[k],VOLCAMP[k]||.7))sint(...x);};}
@@ -68,8 +71,8 @@ fetch('voci/indice.json').then(r=>r.json()).then(j=>{VOCI=j;}).catch(()=>{});
 function fermaVoce(){_inAttesa=null;if(_voce){try{_voce.pause();}catch(e){}_voce=null;}}
 function fermaSuoni(){for(const c of _attivi.splice(0)){try{c.pause();}catch(e){}}}
 // una frase alla volta: la nuova aspetta la fine di quella in corso (solo dentro lo stesso livello)
-function parla(t){const f=VOCI[t];if(!f){if(Object.keys(VOCI).length&&!MANCANO.includes(t))MANCANO.push(t);return;}if(MUTO)return;
-  try{fermaVoce();for(const c of _attivi)c.volume=Math.min(c.volume,.3);_voceGen=gen;const v=new Audio('voci/'+f);v.volume=1;_voce=v;
+function parla(t){const f=VOCI[t];if(!f){if(Object.keys(VOCI).length&&!MANCANO.includes(t))MANCANO.push(t);return;}if(muto())return;
+  try{fermaVoce();for(const c of _attivi)c.volume=Math.min(c.volume,.3);_voceGen=gen;const v=new Audio('voci/'+f);v.volume=VOLG;_voce=v;
     v.addEventListener('ended',()=>{if(_voce===v){_voce=null;if(_inAttesa){const q=_inAttesa;_inAttesa=null;mostra(q);parla(q);}}});v.play().catch(()=>{});}catch(e){}}
 let bolla=null;
 let narra=false,ULT3={a:'3',b:'5',val:'8'};   // narra: la voce che SPIEGA è una voce normale (non BIT)
@@ -313,7 +316,7 @@ function disegnaProgresso(){for(let i=0;i<NLIV;i++){const cx=W/2-(NLIV-1)*22+i*4
 let parti=[];
 function coriandoli(x,y,n=40){n=Math.round(n*1.6);for(let i=0;i<n;i++){const l=i%2===0;parti.push({x:l?26:W-26,y:H*.5+(Math.random()-.5)*50,vx:(l?1:-1)*(4+Math.random()*7),vy:-Math.random()*11-5,c:[GIA,ROS,BLU,VER,ARA,VIO][i%6],r:Math.random()*Math.PI,t:0,v:2.6});}}   // sparati dai due lati, mai dalla faccia
 const SFXV={boom:2,puff:2,burp:2,bip:3,trombetta:1},_ult={};
-function sfx(n,vol=.8){if(MUTO)return;const k=SFXV[n]||1;let i=1+Math.floor(Math.random()*k);if(k>1&&i===_ult[n])i=i%k+1;_ult[n]=i;try{const a=new Audio('suoni/'+n+i+'.mp3');a.volume=Math.min(1,vol);a.play().catch(()=>{});}catch(e){}}
+function sfx(n,vol=.8){if(muto())return;const k=SFXV[n]||1;let i=1+Math.floor(Math.random()*k);if(k>1&&i===_ult[n])i=i%k+1;_ult[n]=i;try{const a=new Audio('suoni/'+n+i+'.mp3');a.volume=Math.min(1,vol*VOLG);a.play().catch(()=>{});}catch(e){}}
 function scuoti(){try{document.body.animate([{transform:'translate(0,0)'},{transform:'translate(-12px,7px)'},{transform:'translate(10px,-8px)'},{transform:'translate(-7px,5px)'},{transform:'translate(4px,-3px)'},{transform:'translate(0,0)'}],{duration:480});}catch(e){}}
 function scintilleClic(x,y){for(let i=0;i<12;i++){const a=i/12*6.28,v=3+Math.random()*4;parti.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-2,c:[GIA,ROS,BLU,VER,ARA,VIO][i%6],r:Math.random()*3,t:0,v:1.5});}}
 function sbuffi(x,y,n=10,vita=1.4){for(let i=0;i<n;i++)parti.push({x:x-40+(Math.random()-.5)*36,y:y+10,vx:(Math.random()-.5)*1.2,vy:-Math.random()*.8-.4,c:'rgba(240,240,240,.8)',r:0,t:0,v:1.1,tondo:1});}   // fumo piccolo, a sinistra della scritta RAM
@@ -341,7 +344,7 @@ const FRASI={
  tast:['Premi un tasto della tastiera del computer: parte un pacco sul cavo BUS!','Ogni tasto della tastiera è un campanello: drin, arriva un pacco!'],
  ram:['La RAM del computer è il banco del lavoro di adesso.','Qui, nella RAM del computer, metto i pacchi che servono subito!','Computer spento! Il banco della RAM del computer si svuota tutto!'],
  cpu:['La CPU del computer è il cervello: pensa velocissima!','Pacco aperto, deciso! La CPU del computer è più veloce di uno starnuto!','Il cervello del computer fa mille conti mentre batti le ciglia.'],
- hd:['L\'hard disk del computer è l\'armadio: qui tutto resta.','Anche se spegni, l\'armadio del computer ricorda tutto!'],
+ hd:['L\'hard disk del computer tiene i dati: qui tutto resta.','Anche se spegni, l\'hard disk del computer ricorda tutto!'],   // mai «armadio»: il nome vero è hard disk (utente 8/12/2026); la voce nuova si registra dal 28/12
  mon:['Il monitor del computer è la finestra: guarda cosa abbiamo fatto!','Pacco consegnato al monitor del computer! Ecco il disegno sulla finestra!'],
 };
 // ---------- percorsi del robottino sul bus ----------
@@ -413,7 +416,7 @@ async function vittoria(){
   rb.faccia='felice';marca('festa');S.fanfara();coriandoli(rb.x,rb.y-80,60);
   await saltiFesta(2);
   rb.occhiali=0;marca('occhiali');await tw(rb,{occhiali:1},1300,easeOutBounce);S.ding();
-  aq.on=1;aq.t=0;aq.grido=0;marca('festaChip');S.bip();sfx('trombetta',.7);sfx('boom',.6);const q=tw(aq,{t:1},900);   // chip e robottini escono dal bordo in basso
+  aq.on=1;aq.t=0;aq.grido=0;marca('festaChip');S.bip();sfx('trombetta',.7);const q=tw(aq,{t:1},900);   // chip e robottini escono dal bordo in basso
   await q;aq.grido=1;S.ding();S.bip();await Wt(1400);S.bip();await Wt(1400);aq.grido=0;await tw(aq,{t:0},600);aq.on=0;
   if(!fatti.includes(liv)){fatti.push(liv);try{localStorage.setItem('computer-fatti',JSON.stringify(fatti));}catch(e){}}
   rb.salto=0;rb.sq=0;rb.rot=0;coriandoli(rb.x,rb.y-90,40);rb.faccia='ok';await spiega();fineLivello=true;}
@@ -474,7 +477,7 @@ async function livello3(){
     const val=String(parseInt(seq[0])+parseInt(seq[2]));ULT3={a:seq[0],b:seq[2],val};
     await scorri(R_RAM_CPU(0),seq[0]+'+'+seq[2]);                  // la CPU legge dalla RAM: i dati viaggiano sul BUS
     pc.cpuPacco={v:seq[0]+'+'+seq[2],ap:0,s:1};await tw(pc.cpuPacco,{ap:1},550);          // il pacco si apre sulla CPU
-    marca('cpuCalcola');pc.cpuOn=true;for(let i=0;i<24;i++){pc.cpuGira+=.3;if(i%8===0)S.bip();await Wt(60);}sbuffi(CPU.x+CPU.w/2,CPU.y+10,18,2.6);sfx('puff',.8);scuoti();
+    marca('cpuCalcola');pc.cpuOn=true;for(let i=0;i<24;i++){pc.cpuGira+=.3;if(i%8===0)S.bip();await Wt(60);}scintilleClic(CPU.x+CPU.w/2,CPU.y+30);scuoti();   // il conto è riuscito: scintille, mai fumo (il fumo = guasto)
     await tw(pc.cpuPacco,{s:0},300);pc.cpuPacco=null;pc.cpuOn=false;pc.cpuGira=0;pc.cpuRis=val;pc.cpuRisS=0;tw(pc,{cpuRisS:1},750,easeOutBack).catch(()=>{});S.ding();if(r===0)di(FRASI.cpu[1]);await Wt(1500);
     pc.cpuRis=null;await scorri(R_CPU_RAM(0),val);pc.ram=[val];S.ram();await Wt(500);        // il risultato torna nella RAM
     await mandaMon(0,val);coriandoli(MON.x+MON.w/2,MON.y+MON.h/2,26);rb.faccia='felice';
@@ -488,7 +491,7 @@ async function livello4(){
   marca('discoSalva');S.ronzio();await tw(pc,{cassetto:1},380,easeOutBack);await scorri(R_RAM_DSK(0),'8');      // una copia viaggia sul BUS fino al disco, la RAM tiene l'originale
   pc.dskPacco={v:'8'};await Wt(300);
   await tw(pc,{cassetto:0},400,easeInBack);pc.dskPacco=null;pc.dsk='8';S.ding();await Wt(500);
-  await aspettaClic('power');S.clic();biglietto[1].fatto=true;pc.acceso=false;pc.mon=null;sbuffi(600,160,30,2.8);sbuffi(480,200,14,2.8);sbuffi(720,200,14,2.8);sfx('boom',.95);sfx('puff',.8);scuoti();pc.ram=[];S.pop();di(FRASI.ram[2]);await Wt(2800);
+  await aspettaClic('power');S.clic();biglietto[1].fatto=true;pc.acceso=false;pc.mon=null;pc.ram=[];S.pop();di(FRASI.ram[2]);await Wt(2800);
   taci();await aspettaClic('power');S.clic();taci();biglietto[2].fatto=true;pc.acceso=true;S.bip();sfx('burp',.85);scintilleClic(600,160);await Wt(1200);
   await aspettaClic('disco');S.clic();biglietto[3].fatto=true;
   marca('discoRestituisce');S.ronzio();await tw(pc,{cassetto:1},380,easeOutBack);pc.dskPacco={v:'8'};await Wt(350);      // il cassetto si apre: una copia parte verso la RAM, l'hard disk tiene l'originale
@@ -670,10 +673,21 @@ const modo=()=>liv<4?'pc':'prog';
 function pos(e){const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};}
 function primoNonFatto(){for(let i=0;i<NLIV;i++)if(!fatti.includes(i))return i;return 0;}
 cv.addEventListener('pointerdown',e=>{const {x,y}=pos(e);audio();if(AC&&AC.state==='suspended')AC.resume();scintilleClic(x,y);sfx('bip',.6);
+  for(let i=hit.length-1;i>=0;i--){const h=hit[i];if(h.k==='volume'&&x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h){cambiaVol();return;}}   // il volume si tocca sempre, anche prima di giocare
   if(inizio){inizio=false;ultimoClic=performance.now();carica(primoNonFatto());return;}
   for(let i=hit.length-1;i>=0;i--){const h=hit[i];if(x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h){ultimoClic=performance.now();clic(h);return;}}});
 cv.addEventListener('pointermove',e=>{const {x,y}=pos(e);let su=inizio;for(const h of hit)if(x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h){su=true;}cv.style.cursor=su?'pointer':'default';});
+function cambiaVol(){VOLG=VOLG===1?.5:VOLG===.5?0:1;try{localStorage.setItem('computer-vol',String(VOLG));}catch(e){}
+  if(VOLG===0){fermaVoce();fermaSuoni();}else if(_voce)_voce.volume=VOLG;}
+function disegnaVolume(){const cx=58,cy=70,r=34;   // altoparlante bianco su blu scuro (mai giallo): 2 onde = forte, 1 = piano, croce rossa = muto
+  g.save();cerchio(cx,cy,r,'#1f4378','#fff',5);g.translate(cx,cy);g.fillStyle='#fff';g.strokeStyle='#fff';g.lineWidth=4;g.lineCap='round';
+  g.beginPath();g.moveTo(-16,-7);g.lineTo(-8,-7);g.lineTo(2,-16);g.lineTo(2,16);g.lineTo(-8,7);g.lineTo(-16,7);g.closePath();g.fill();
+  if(VOLG>0){g.beginPath();g.arc(2,0,9,-.9,.9);g.stroke();}
+  if(VOLG===1){g.beginPath();g.arc(2,0,17,-.9,.9);g.stroke();}
+  if(VOLG===0){g.strokeStyle='#ff5d73';g.lineWidth=6;g.beginPath();g.moveTo(8,-11);g.lineTo(24,11);g.moveTo(24,-11);g.lineTo(8,11);g.stroke();}
+  g.restore();clicca(cx-r,cy-r,2*r,2*r,'volume');}
 function clic(h){
+  if(h.k==='volume'){cambiaVol();return;}
   if(h.k==='casa'){location.href=MENU;return;}
   if(h.k==='livello'){carica(h.v);return;}
   if(h.k==='prossimo'){carica(liv+1);return;}
@@ -691,7 +705,7 @@ function schermataIniziale(){sfondo();
   g.beginPath();g.moveTo(x+68,y+26);g.lineTo(x+130,y+55);g.lineTo(x+68,y+84);g.closePath();g.fillStyle='#fff';g.fill();luce(x,y,w,h,26);}
 function attesaTasti(){if(!(attesa||ammetti)||modo()!=='pc')return null;const b=biglietto.find(x=>!x.fatto&&(x.t==='d'||x.t==='o'||x.t==='l'));if(!b)return null;return b.t==='l'?['2','3','5','7']:[b.v];}   // 'l' = un tasto qualsiasi, scelto dal bambino
 function disegna(){hit=[];
-  if(inizio){schermataIniziale();return;}
+  if(inizio){schermataIniziale();disegnaVolume();return;}
   sfondo();disegnaParti(false);   // i coriandoli stanno sullo sfondo: mai sulla faccia, sui numeri o sulle scritte
   if(modo()==='pc'){
     bus({kb:1,mon:1,ram:pc.attivi.ram,cpu:pc.attivi.cpu,dsk:pc.attivi.dsk});
@@ -710,7 +724,7 @@ function disegna(){hit=[];
   }else{
     bus({kb:1,mon:1,ram:1,cpu:1,dsk:1});disegnaMON();disegnaPannelloProg();disegnaCPUpiccola();disegnaPalcoscenico();disegnaParti(true);robot();disegnaFumetto();disegnaPalette();
     if(!aq.on)disegnaBolla(230,606,780,84,true);}
-  disegnaProgresso();if(modo()!=='pc')disegnaFestaChip();disegnaProssimo();}
+  disegnaProgresso();if(modo()!=='pc')disegnaFestaChip();disegnaProssimo();disegnaVolume();}
 let _rx=rb.x,_ry=rb.y,_ultMon=null;
 function aggiorna(dt){tempo+=dt;if(modo()==='prog'&&PR.esegue)pc.cpuGira+=dt*3;pc.tl+=dt;aggTw(dt*vel);aggParti(dt);for(const k in pc.nuovo)pc.nuovo[k]+=dt;
   const dd=Math.hypot(rb.x-_rx,rb.y-_ry);_rx=rb.x;_ry=rb.y;rb.mov=dd>.4&&dd<60;if(rb.mov)rb.fase+=dd*.15;   // i piedi si alternano in base alla strada fatta
