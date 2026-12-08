@@ -7,8 +7,8 @@
  "personaggio": "robottino del computer",
  "tipo": "macchina",
  "voce_id": "6xbnaGi4W2ApvfnWVfvy",
- "effetto": "robot-vocoder",
- "scelta": "F",
+ "effetto": "nessuno (voce normale)",
+ "scelta": "N",
  "voce_narrante_files": [
   "v2fe5450655.mp3",
   "v40fd20d147.mp3",
@@ -22,5 +22,6 @@
   "ve913121699.mp3",
   "vf4438a8cf5.mp3",
   "vf58eccbb91.mp3"
- ]
+ ],
+ "voce_normale_scelta_da": "Valerio 2026-12-08: «Non mi piace la voce del robot, dobbiamo mettere una voce normale»"
 }
