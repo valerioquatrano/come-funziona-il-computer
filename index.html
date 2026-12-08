@@ -72,7 +72,8 @@ function parla(t){const f=VOCI[t];if(!f){if(Object.keys(VOCI).length&&!MANCANO.i
   try{fermaVoce();for(const c of _attivi)c.volume=Math.min(c.volume,.3);_voceGen=gen;const v=new Audio('voci/'+f);v.volume=1;_voce=v;
     v.addEventListener('ended',()=>{if(_voce===v){_voce=null;if(_inAttesa){const q=_inAttesa;_inAttesa=null;mostra(q);parla(q);}}});v.play().catch(()=>{});}catch(e){}}
 let bolla=null;
-function mostra(t){bolla={testo:t,t:0,nasce:performance.now()};}
+let narra=false,ULT3={a:'3',b:'5',val:'8'};   // narra: la voce che SPIEGA è una voce normale (non BIT)
+function mostra(t){bolla={testo:t,t:0,nasce:performance.now(),narra};}
 function di(t){if(voceInCorso()&&VOCI[t]&&_voceGen===gen){_inAttesa=t;return;}mostra(t);parla(t);}   // mai la voce del browser
 function taci(){if(bolla&&!bolla.fine)bolla.fine=performance.now();fermaVoce();}
 
@@ -286,13 +287,15 @@ function icona(t,cx,cy,s){g.save();g.translate(cx,cy);g.scale(s,s);
   g.restore();}
 function testaMini(cx,cy,sc){g.save();g.translate(cx,cy);g.scale(sc,sc);rr(-32,-24,64,48,16,'#eef3fa','#9aa6b6',4);cerchio(-12,-4,9,'#fff',SCU,3);cerchio(12,-4,9,'#fff',SCU,3);cerchio(-10,-4,4,SCU);cerchio(14,-4,4,SCU);
   g.lineWidth=4;g.strokeStyle=SCU;g.lineCap='round';g.beginPath();g.arc(0,8,8,.2,Math.PI-.2);g.stroke();g.beginPath();g.moveTo(0,-24);g.lineTo(0,-34);g.strokeStyle='#9aa6b6';g.stroke();cerchio(0,-37,5,ROS);g.restore();}
+function lampadina(cx,cy){g.save();g.translate(cx,cy);g.lineCap='round';g.strokeStyle='#e0a100';g.lineWidth=4;for(let k=0;k<7;k++){const a=-Math.PI+k*Math.PI/6;g.beginPath();g.moveTo(Math.cos(a)*24,-8+Math.sin(a)*24);g.lineTo(Math.cos(a)*32,-8+Math.sin(a)*32);g.stroke();}
+  cerchio(0,-8,17,'#ffd84a','#e0a100',4);rr(-9,8,18,10,3,'#9aa6b6','#6b7686',3);g.restore();}   // la lampadina = la voce che spiega
 function disegnaBolla(x,y,w,h,av){if(!bolla)return;if(performance.now()-bolla.nasce>7000&&!voceInCorso()&&!bolla.fine)bolla.fine=performance.now();
   let al=1;if(bolla.fine){al=1-(performance.now()-bolla.fine)/220;if(al<=0){bolla=null;return;}}
   const k=Math.min(1,(performance.now()-bolla.nasce)/320),sc=Math.max(.01,easeOutBack(k));
   g.save();g.globalAlpha=al;g.translate(x+w/2,y+h/2);g.scale(sc,sc);g.translate(-(x+w/2),-(y+h/2));      // entra con un piccolo rimbalzo
   rr(x,y,w,h,18,'#fff',SCU,4);
   let tx0=x,tl0=w;
-  if(av){testaMini(x+38,y+h/2,.85);tx0=x+74;tl0=w-84;}else{g.beginPath();g.moveTo(x+50,y+h-2);g.lineTo(x+36,y+h+14);g.lineTo(x+80,y+h-2);g.fillStyle='#fff';g.fill();tl0=w-30;tx0=x+15;}
+  if(av){if(bolla.narra)lampadina(x+38,y+h/2);else testaMini(x+38,y+h/2,.85);tx0=x+74;tl0=w-84;}else{g.beginPath();g.moveTo(x+50,y+h-2);g.lineTo(x+36,y+h+14);g.lineTo(x+80,y+h-2);g.fillStyle='#fff';g.fill();tl0=w-30;tx0=x+15;}
   const size=av?19:21,lh=av?23:25,maxL=av?6:3;g.font='800 '+size+'px system-ui';
   const parole=bolla.testo.split(' ');let riga='',righe=[];
   for(const p of parole){const prova=riga?riga+' '+p:p;if(g.measureText(prova).width>tl0&&riga){righe.push(riga);riga=p;}else riga=prova;}righe.push(riga);
@@ -382,16 +385,26 @@ async function scenaOps(partenza,arrivo){ // buccia di banana a metà strada: il
 // Le frasi sono quelle di Anna Maria (schede EIN-882 / EIN-886); quando ci sono le voci ElevenLabs con lo stesso testo parlano da sole (VOCI[testo]).
 const RECT={kb:KB,ram:{x:450,y:60,w:300,h:170},mon:MON,cpu:CPU,dsk:DSK,bus:{x:40,y:BUSY-18,w:1210,h:36}};
 const SPIEGA={
- 0:[{t:'La tastiera ha mandato i tasti alla RAM.',luci:['kb','bus','ram']},{t:'La RAM tiene i tasti: è il banco del lavoro.',luci:['ram']},{t:'Poi ne ha mandato una copia al monitor.',luci:['ram','mon']}],
- 1:[{t:'I tasti sono arrivati nella RAM.',luci:['kb','ram']},{t:'La RAM tiene a mente quello che serve adesso.',luci:['ram']},{t:'Hai toccato la RAM: ha mandato i tasti al monitor.',luci:['ram','mon']}],
- 2:[{t:'La CPU ha letto i numeri dalla RAM.',luci:['ram','cpu']},{t:'La CPU ha fatto il conto.',luci:['cpu']},{t:'Il risultato è tornato nella RAM e poi sul monitor.',luci:['cpu','ram','mon']}],
- 3:[{t:'L\'hard disk ha tenuto una copia del numero.',luci:['dsk']},{t:'Spento il computer, la RAM si è svuotata.',luci:['ram'],vuota:1},{t:'L\'hard disk ha mandato una copia alla RAM.',luci:['dsk','ram']}]};
+ 0:[{t:'La tastiera ha mandato i tasti alla RAM.',luci:['kb','bus','ram'],a:'kbRam'},{t:'La RAM tiene i tasti: è il banco del lavoro.',luci:['ram']},{t:'Poi ne ha mandato una copia al monitor.',luci:['ram','mon'],a:'ramMon'}],
+ 1:[{t:'I tasti sono arrivati nella RAM.',luci:['kb','ram'],a:'kbRam'},{t:'La RAM tiene a mente quello che serve adesso.',luci:['ram']},{t:'Hai toccato la RAM: ha mandato i tasti al monitor.',luci:['ram','mon'],a:'ramMon'}],
+ 2:[{t:'La CPU ha letto i numeri dalla RAM.',luci:['ram','cpu'],a:'ramCpu'},{t:'La CPU ha fatto il conto.',luci:['cpu'],a:'cpuCalcola'},{t:'Il risultato è tornato nella RAM e poi sul monitor.',luci:['cpu','ram','mon'],a:'cpuRam'}],
+ 3:[{t:'L\'hard disk ha tenuto una copia del numero.',luci:['dsk'],a:'ramDsk'},{t:'Spento il computer, la RAM si è svuotata.',luci:['ram'],vuota:1},{t:'L\'hard disk ha mandato una copia alla RAM.',luci:['dsk','ram'],a:'dskRam'}]};
 let evid=[];
 function disegnaEvid(){if(!evid.length)return;const p=.5+.5*Math.sin(tempo*3);   // anello blu fermo: si guarda, non si clicca (il giallo che pulsa è solo per ciò che si clicca)
   for(const r of evid){g.save();g.shadowColor=BLU;g.shadowBlur=14+10*p;rr(r.x-6,r.y-6,r.w+12,r.h+12,18,null,BLU,7);g.restore();}}
-async function spiega(){const S=SPIEGA[liv];if(!S)return;const ramV=pc.ram.slice(),monV=pc.mon;
-  for(const r of S){if(r.vuota){pc.ram=[];pc.mon=null;}else{pc.ram=ramV.slice();pc.mon=monV;}evid=r.luci.map(k=>RECT[k]);marca('spiega');di(r.t);await Wt(2200+r.t.length*55);}
-  pc.ram=ramV;pc.mon=monV;evid=[];taci();}
+// a ogni frase di spiegazione si vede il dato che viaggia sul BUS (la RAM tiene l'originale e ne manda una copia)
+async function animSpiega(a,ramV){marca('spiegaAnim');const v=ramV[0]||'7';
+  if(a==='kbRam'){pc.ram=[];await scorri(R_KB_RAM(0),v);pc.ram=ramV.slice();S.ram();saltello(18);}
+  else if(a==='ramMon'){pc.mon=null;const t=liv===1?ramV.join(''):v;await scorri(R_RAM_MON(0),t);pc.mon=t;S.ding();saltello();}
+  else if(a==='ramCpu'){pc.ram=[ULT3.a,'+',ULT3.b];pc.cpuRis=null;await scorri(R_RAM_CPU(0),ULT3.a+'+'+ULT3.b);S.bip();}
+  else if(a==='cpuCalcola'){pc.cpuOn=true;for(let i=0;i<24;i++){pc.cpuGira+=.3;if(i%8===0)S.bip();await Wt(60);}pc.cpuOn=false;pc.cpuGira=0;}
+  else if(a==='cpuRam'){await scorri(R_CPU_RAM(0),ULT3.val);pc.ram=[ULT3.val];S.ram();pc.mon=null;await scorri(R_RAM_MON(0),ULT3.val);pc.mon=ULT3.val;S.ding();}
+  else if(a==='ramDsk'){pc.ram=['8'];await tw(pc,{cassetto:1},380,easeOutBack);await scorri(R_RAM_DSK(0),'8');await tw(pc,{cassetto:0},380,easeInBack);pc.dsk='8';S.ronzio();}
+  else if(a==='dskRam'){pc.ram=[];await tw(pc,{cassetto:1},380,easeOutBack);await scorri(R_DSK_RAM(0),'8');pc.ram=['8'];S.ram();await tw(pc,{cassetto:0},380,easeInBack);}}
+async function spiega(){const S=SPIEGA[liv];if(!S)return;const ramV=pc.ram.slice(),monV=pc.mon,dskV=pc.dsk;narra=true;
+  for(const r of S){if(r.vuota){pc.ram=[];pc.mon=null;}else{pc.ram=ramV.slice();pc.mon=monV;}evid=r.luci.map(k=>RECT[k]);marca('spiega');di(r.t);
+    const an=r.a?animSpiega(r.a,ramV).catch(()=>{}):null;await Wt(2200+r.t.length*55);if(an)await an;}
+  narra=false;pc.ram=ramV;pc.mon=monV;pc.dsk=dskV;pc.cassetto=0;pc.cpuOn=false;evid=[];taci();}
 // ---------- vittoria: occhiali pixel, chip e robottini che esultano, festa ----------
 async function saltiFesta(n=2){for(let i=0;i<n;i++){await tw(rb,{sq:.3},130);tw(rb,{sq:-.14},120).catch(()=>{});await tw(rb,{salto:60},240,t=>1-(1-t)*(1-t));await tw(rb,{salto:0},210,t=>t*t);await tw(rb,{sq:.28},80);await tw(rb,{sq:0},140,easeOutBack);}}
 async function vittoria(){
@@ -456,7 +469,7 @@ async function livello3(){
       const v=await aspettaTasto();await tastoPremuto(v);   // cifre: qualsiasi; + e = sono gli unici tasti accesi quando servono
       seq[i]=v;biglietto[i].v=v;biglietto[i].fatto=true;if(i<3)await mandaRam(i,v);
     }
-    const val=String(parseInt(seq[0])+parseInt(seq[2]));
+    const val=String(parseInt(seq[0])+parseInt(seq[2]));ULT3={a:seq[0],b:seq[2],val};
     await scorri(R_RAM_CPU(0),seq[0]+'+'+seq[2]);                  // la CPU legge dalla RAM: i dati viaggiano sul BUS
     pc.cpuPacco={v:seq[0]+'+'+seq[2],ap:0,s:1};await tw(pc.cpuPacco,{ap:1},550);          // il pacco si apre sulla CPU
     marca('cpuCalcola');pc.cpuOn=true;for(let i=0;i<24;i++){pc.cpuGira+=.3;if(i%8===0)S.bip();await Wt(60);}sbuffi(CPU.x+CPU.w/2,CPU.y+10,18,2.6);sfx('puff',.8);scuoti();
