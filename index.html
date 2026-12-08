@@ -54,7 +54,7 @@ const S={
 };
 // voce del robottino (spenta nelle prove automatiche)
 let bolla=null;
-function di(t){bolla={testo:t,t:0};if(MUTO||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='it-IT';u.rate=.95;u.pitch=1.5;speechSynthesis.speak(u);}catch(e){}}
+function di(t){bolla={testo:t,t:0,nasce:performance.now()}}   // nessuna voce del browser: le voci ElevenLabs arrivano quando sono registrate (utente 08/12/2026)
 
 // ---------- utilità di disegno ----------
 const BLU='#2f7fe0',GIA='#FFC300',VER='#2e9e5b',ARA='#ff9a2e',ROS='#e8486a',SCU='#2C2C2C',CHI='#F4F5E4',VIO='#8a5cf5';
@@ -78,6 +78,7 @@ let liv=0, gen=0, inizio=true, vel=1, fineLivello=false;
 const NLIV=10;
 const CANC={cancellato:1};
 let attesa=null;                 // clic in arrivo
+let pre=null, ammetti=false;     // durante l'introduzione il clic giusto viene tenuto da parte e vale subito dopo
 const tweens=[];let prima=performance.now();
 function W_(ms){const gg=gen;return new Promise((ok,no)=>{tweens.push({fin:()=>{gen===gg?ok():no(CANC)},t:0,d:ms/1000});});}
 const Wt=W_;
@@ -86,7 +87,7 @@ function aggTw(dt){for(let i=tweens.length-1;i>=0;i--){const q=tweens[i];q.t+=dt
   if(q.o)for(const kk in q.p)q.o[kk]=q.da[kk]+(q.p[kk]-q.da[kk])*q.fn(k);
   if(k>=1){tweens.splice(i,1);q.fin();}}}
 async function guarda(f){try{await f();}catch(e){if(e!==CANC)console.error(e);}}
-function prossimoClic(filtro){const gg=gen;return new Promise((ok,no)=>{attesa={filtro,ok:v=>{gen===gg?ok(v):no(CANC)}};});}
+function prossimoClic(filtro){const gg=gen;ammetti=false;if(pre&&filtro(pre)){const h=pre;pre=null;return Promise.resolve(h);}pre=null;return new Promise((ok,no)=>{attesa={filtro,ok:v=>{gen===gg?ok(v):no(CANC)}};});}
 
 // ---------- robottino ----------
 const rb={x:210,y:452,dir:1,faccia:'ok',pacco:null,rot:0,s:1,salto:0,occ:0,stelle:0,mano:0,occhiali:0,sta:'kb'};
@@ -128,13 +129,13 @@ const BUSY=350;
 function bus(att){rr(60,BUSY-26,1170,52,10,'#4b525e');
   g.setLineDash([26,22]);g.lineDashOffset=-tempo*30;g.lineWidth=4;g.strokeStyle='#ffd966';g.beginPath();g.moveTo(80,BUSY);g.lineTo(1210,BUSY);g.stroke();g.setLineDash([]);
   const sp=(k,a,b)=>{const x=ST[k][0];rr(x-22,Math.min(a,b),44,Math.abs(b-a),6,'#4b525e');};
-  if(att.kb)sp('kb',BUSY,466);if(att.mon)sp('mon',BUSY,250);if(att.ram)sp('ram',BUSY,230);if(att.cpu)sp('cpu',BUSY,466);if(att.dsk)sp('dsk',BUSY,456);}
+  if(att.kb)sp('kb',BUSY,466);if(att.mon)sp('mon',BUSY,222);if(att.ram)sp('ram',BUSY,230);if(att.cpu)sp('cpu',BUSY,466);if(att.dsk)sp('dsk',BUSY,456);}
 // ---------- pezzi del computer ----------
 const pc={ram:[],mon:null,dsk:null,acceso:true,attivi:{},nuovo:{},cpuGira:0,cpuRis:null,cassetto:0,monOps:0,banana:null,volo:null,premuto:null,attRam:false,attSalva:false,attPower:false,attApri:false};
 function segnaposto(x,y,w,h){g.save();g.setLineDash([14,10]);rr(x,y,w,h,18,'rgba(0,0,0,.25)','rgba(255,255,255,.55)',5);g.restore();
   txt('?',x+w/2,y+h/2+4,Math.min(w,h)*.5,'rgba(255,255,255,.65)');}
 function cornice(k,x,y,w,h){const n=pc.nuovo[k];const s=(n===undefined||n>1.2)?1:1+.15*Math.sin(n/1.2*Math.PI);g.save();g.translate(x+w/2,y+h/2);g.scale(s,s);g.translate(-w/2,-h/2);}
-function raggi(k,x,y){const n=pc.nuovo[k];if(n===undefined||n>1.8)return;g.save();g.translate(x,y);g.rotate(n*1.5);for(let i=0;i<10;i++){g.rotate(Math.PI/5);g.fillStyle=`rgba(255,195,0,${.6*(1-n/1.8)})`;g.fillRect(-4,-130-n*50,8,40);}g.restore();}
+function raggi(k,x,y){const n=pc.nuovo[k];if(n===undefined||n>1.8)return;g.save();g.translate(x,y);g.rotate(n*1.5);for(let i=0;i<10;i++){g.rotate(Math.PI/5);g.fillStyle=`rgba(255,195,0,${.6*(1-n/1.8)})`;g.fillRect(-4,-62-n*22,8,26);}g.restore();}
 const KB={x:40,y:466,w:340,h:210};
 function tastiePC(){const l=[2,3,5,7].map((v,i)=>({v:String(v),x:KB.x+22+i*78,y:KB.y+44}));
   if(pc.attivi.cpu){l.push({v:'+',x:KB.x+22,y:KB.y+122});l.push({v:'=',x:KB.x+100,y:KB.y+122});}return l;}
@@ -145,13 +146,15 @@ function disegnaKB(att){cornice('kb',KB.x,KB.y,KB.w,KB.h);rr(0,0,KB.w,KB.h,18,'#
     clicca(t.x,t.y,70,70,'tasto',t.v);
     if(att&&att.includes(t.v))luce(t.x,t.y,70,70,12);}
   raggi('kb',KB.x+KB.w/2,KB.y+KB.h/2);}
-const MON={x:1010,y:70,w:240,h:176};
+const MON={x:1010,y:14,w:240,h:176};
 function disegnaMON(){cornice('mon',MON.x,MON.y,MON.w,MON.h);rr(0,0,MON.w,MON.h,16,'#3a3f4b','#1d2028',6);
   rr(12,12,MON.w-24,MON.h-24,8,pc.acceso?'#0f2b3d':'#0a0a0a');
+  if(!pc.acceso)txt('Spento',MON.w/2,MON.h/2,50,'#9aa6b6');
   if(pc.acceso){const m=pc.mon;g.save();g.beginPath();g.rect(12,12,MON.w-24,MON.h-24);g.clip();
     g.fillStyle='rgba(255,255,255,.05)';for(let y=18;y<MON.h-12;y+=6)g.fillRect(12,y,MON.w-24,2);
-    if(m!==null&&m!==undefined){txt(m,MON.w/2,MON.h/2-6,m.length>1?72:92,'#7dffb0');
-      if(m.length===1&&/^\d$/.test(m)){const n=parseInt(m);for(let i=0;i<n;i++)cerchio(MON.w/2-(n-1)*9+i*18,MON.h-30,5,'#7dffb0');}}
+    if(m!==null&&m!==undefined){txt(m,MON.w/2,MON.h/2-16,m.length>1?84:100,'#7dffb0');
+      if(m.length===1&&/^\d$/.test(m)){const n=parseInt(m);for(let i=0;i<n;i++)cerchio(MON.w/2-(n-1)*10+i*20,MON.h-26,6,'#7dffb0');}}
+    else if(pc.disegno){const cx=MON.w/2,cy=MON.h/2;g.fillStyle='#7dffb0';for(const [dx,dy] of[[-26,-14],[26,-14],[-36,16],[-24,26],[-10,32],[10,32],[24,26],[36,16]])g.fillRect(cx+dx-6,cy+dy-6,12,12);g.fillRect(cx-32,cy-20,12,12);g.fillRect(cx+20,cy-20,12,12);}
     else{g.fillStyle='#7dffb0';if(Math.floor(tempo*2)%2===0)g.fillRect(MON.w/2-6,MON.h/2-6,12,12);}
     g.restore();}
   rr(MON.w/2-26,MON.h,52,22,0,'#3a3f4b');rr(MON.w/2-60,MON.h+16,120,16,8,'#3a3f4b');
@@ -182,7 +185,7 @@ function disegnaDSK(attSalva,attApri){const {x,y,w,h}=DSK;cornice('dsk',x,y,w,h)
   rr(sx+14,sy+8,32,32,4,BLU);rr(sx+20,sy+8,20,12,2,'#e6eefc');rr(sx+19,sy+26,22,14,2,'#fff');
   g.beginPath();g.moveTo(sx+60,sy+24);g.lineTo(sx+92,sy+24);g.lineWidth=7;g.strokeStyle=VER;g.lineCap='round';g.stroke();g.beginPath();g.moveTo(sx+84,sy+14);g.lineTo(sx+96,sy+24);g.lineTo(sx+84,sy+34);g.stroke();
   clicca(sx,sy,110,48,'salva');if(attSalva)luce(sx,sy,110,48,12);}
-function disegnaPOWER(att){const cx=968,cy=158,r=30;cerchio(cx,cy,r,pc.acceso?'#fff':'#444','#555',5);
+function disegnaPOWER(att){const cx=968,cy=120,r=30;cerchio(cx,cy,r,pc.acceso?'#fff':'#bff0cf','#555',5);
   g.lineWidth=6;g.strokeStyle=pc.acceso?ROS:VER;g.lineCap='round';g.beginPath();g.arc(cx,cy,14,-Math.PI*.3,Math.PI*1.3);g.stroke();g.beginPath();g.moveTo(cx,cy-18);g.lineTo(cx,cy-4);g.stroke();
   clicca(cx-r,cy-r,2*r,2*r,'power');if(att)luce(cx-r,cy-r,2*r,2*r,r);}
 // ---------- biglietto del compito, bolla e progresso ----------
@@ -202,7 +205,7 @@ function icona(t,cx,cy,s){g.save();g.translate(cx,cy);g.scale(s,s);
   else if(t==='spegni'||t==='accendi'){cerchio(0,0,28,t==='spegni'?'#fff':'#bff0cf','#555',4);g.lineWidth=7;g.strokeStyle=t==='spegni'?ROS:VER;g.lineCap='round';g.beginPath();g.arc(0,2,15,-Math.PI*.3,Math.PI*1.3);g.stroke();g.beginPath();g.moveTo(0,-20);g.lineTo(0,-4);g.stroke();}
   else if(t==='disco'){rr(-30,-34,60,68,6,'#3b6fb6','#1f4378',4);rr(-22,-24,44,18,3,'#5a8fd6');rr(-22,-2,44,18,3,'#5a8fd6');}
   g.restore();}
-function disegnaBolla(x,y,w,h){if(!bolla)return;
+function disegnaBolla(x,y,w,h){if(!bolla)return;if(performance.now()-bolla.nasce>7000){bolla=null;return;}
   rr(x,y,w,h,18,'#fff',SCU,4);g.beginPath();g.moveTo(x+50,y+h-2);g.lineTo(x+36,y+h+14);g.lineTo(x+80,y+h-2);g.fillStyle='#fff';g.fill();
   const parole=bolla.testo.split(' ');let riga='',righe=[];g.font='800 21px system-ui';
   for(const p of parole){const prova=riga?riga+' '+p:p;if(g.measureText(prova).width>w-30&&riga){righe.push(riga);riga=p;}else riga=prova;}righe.push(riga);
@@ -229,7 +232,7 @@ function disegnaAquila(){if(!aq.on)return;g.save();g.translate(aq.x,aq.y);g.scal
 // ---------- frasi del robottino (12 frasi di Anna Maria, EIN-794) ----------
 const FRASI={
  tast:['Premi un tasto: il postino porta la lettera!','Ogni tasto è un campanello: drin, arriva un pacco!'],
- ram:['La RAM è il banco del lavoro di adesso.','Qui metto i pacchi che servono subito!','Spegni il computer? Il banco si svuota tutto!'],
+ ram:['La RAM è il banco del lavoro di adesso.','Qui metto i pacchi che servono subito!','Computer spento! Il banco della RAM si svuota tutto!'],
  cpu:['La CPU è il cervello: pensa velocissima!','Pacco aperto, deciso! Più veloce di uno starnuto!','Il cervello fa mille conti mentre batti le ciglia.'],
  hd:['L\'hard disk è l\'armadio: qui tutto resta.','Anche se spegni, l\'armadio ricorda tutto!'],
  mon:['Il monitor è la finestra: guarda cosa abbiamo fatto!','Pacco consegnato! Ecco il disegno sulla finestra!'],
@@ -261,7 +264,7 @@ async function vittoria(){
   await Wt(1200);aq.grido=1;await Wt(900);aq.grido=0;await q;aq.on=0;
   if(!fatti.includes(liv)){fatti.push(liv);try{localStorage.setItem('computer-fatti',JSON.stringify(fatti));}catch(e){}}
   coriandoli(W/2,300,40);fineLivello=true;}
-function disegnaProssimo(){if(!fineLivello)return;const ult=liv>=NLIV-1;const cx=1190,cy=640,r=50;
+function disegnaProssimo(){if(!fineLivello)return;const ult=liv>=NLIV-1;const cx=modo()==='pc'?860:800,cy=modo()==='pc'?350:575,r=50;
   g.save();g.shadowColor=GIA;g.shadowBlur=26*(.4+.6*pulsa(false));cerchio(cx,cy,r,VER,'#fff',7);g.restore();
   g.fillStyle='#fff';
   if(ult){rr(cx-20,cy-6,40,28,4,'#fff');g.beginPath();g.moveTo(cx-30,cy-4);g.lineTo(cx,cy-30);g.lineTo(cx+30,cy-4);g.closePath();g.fill();clicca(cx-r,cy-r,2*r,2*r,'casa');}
@@ -269,16 +272,17 @@ function disegnaProssimo(){if(!fineLivello)return;const ult=liv>=NLIV-1;const cx
   luce(cx-r,cy-r,2*r,2*r,r);}
 
 // ---------- livelli 1-4: i pezzi ----------
-function ripristinaPC(){pc.ram=[];pc.mon=null;pc.dsk=null;pc.acceso=true;pc.cpuGira=0;pc.cpuRis=null;pc.cassetto=0;pc.monOps=0;pc.banana=null;pc.volo=null;pc.premuto=null;pc.attRam=pc.attSalva=pc.attPower=pc.attApri=false;}
+function ripristinaPC(){pc.ram=[];pc.mon=null;pc.dsk=null;pc.acceso=true;pc.cpuGira=0;pc.cpuRis=null;pc.cassetto=0;pc.monOps=0;pc.banana=null;pc.volo=null;pc.disegno=false;pc.premuto=null;pc.attRam=pc.attSalva=pc.attPower=pc.attApri=false;}
 async function tastoPremuto(v){pc.premuto=v;S.tasto();await Wt(140);pc.premuto=null;}
 function aspettaTasto(){return prossimoClic(h=>h.k==='tasto').then(h=>h.v);}
-async function aspettaClic(k){pc.attRam=k==='ram';pc.attSalva=k==='salva';pc.attPower=k==='power';pc.attApri=k==='disco';
+function preparaClic(k){pc.attRam=k==='ram';pc.attSalva=k==='salva';pc.attPower=k==='power';pc.attApri=k==='disco';}
+async function aspettaClic(k){preparaClic(k);
   await prossimoClic(h=>h.k===k);pc.attRam=pc.attSalva=pc.attPower=pc.attApri=false;}
 function attivi(n){pc.attivi={kb:true,mon:true};if(n>=1)pc.attivi.ram=true;if(n>=2)pc.attivi.cpu=true;if(n>=3)pc.attivi.dsk=true;}
 function nuovoPezzo(k,frase){pc.nuovo[k]=0;S.nuovo();if(frase)di(frase);}
 async function livello1(){
   ripristinaPC();attivi(0);metti('kb');rb.pacco=null;rb.faccia='felice';let dettaMon=false;
-  await Wt(300);di(FRASI.tast[0]);await Wt(2600);
+  biglietto=[{t:'d',v:'7'}];ammetti=true;await Wt(300);di(FRASI.tast[0]);await Wt(900);
   for(const n of ['7','3','5']){
     biglietto=[{t:'d',v:n}];pc.mon=null;rb.faccia='ok';await Wt(300);
     let ok=false;
@@ -287,30 +291,30 @@ async function livello1(){
         if(!dettaMon){dettaMon=true;di(FRASI.mon[1]);}await Wt(1500);pc.mon=null;rb.faccia='ok';await vai('kb');}
       else{await scenaOps('kb','mon');di('Riproviamo: premi il '+n);}}
   }
-  await Wt(300);di(FRASI.mon[0]);await vittoria();}
+  pc.disegno=true;await Wt(300);di(FRASI.mon[0]);await vittoria();}
 async function livello2(){
   ripristinaPC();attivi(1);metti('kb');rb.pacco=null;rb.faccia='ok';
-  nuovoPezzo('ram',FRASI.ram[0]);await Wt(2600);let detta=false;
+  let detta=false;
   for(const seq of [['3','5'],['7','3']]){
-    pc.ram=[];pc.mon=null;biglietto=seq.map(v=>({t:'d',v}));
+    pc.ram=[];pc.mon=null;biglietto=seq.map(v=>({t:'d',v}));if(!detta){ammetti=true;nuovoPezzo('ram',FRASI.ram[0]);await Wt(900);}
     for(let i=0;i<seq.length;i++){
       let ok=false;
       while(!ok){const v=await aspettaTasto();await tastoPremuto(v);rb.pacco={v};
         if(v===seq[i]){await vai('ram');rb.pacco=null;pc.ram[i]=v;S.ram();biglietto[i].fatto=true;ok=true;if(!detta){detta=true;di(FRASI.ram[1]);}await vai('kb');}
         else{await scenaOps('kb','ram');di('Riproviamo!');}}
     }
-    biglietto=[{t:'ram'},{t:'freccia'},{t:'mon'}];di('Tocca la RAM!');await aspettaClic('ram');S.clic();
+    biglietto=[{t:'ram'},{t:'freccia'},{t:'mon'}];di('Tocca la RAM!');await aspettaClic('ram');S.clic();bolla=null;
     let testo='';
     for(let i=0;i<seq.length;i++){await vai('ram');const v=pc.ram[i];rb.pacco={v};pc.ram[i]=null;S.ram();await vai('mon');rb.pacco=null;testo+=v;pc.mon=testo;S.ding();}
     coriandoli(ST.mon[0],ST.mon[1]-60,16);rb.faccia='felice';await Wt(1300);rb.faccia='ok';pc.mon=null;await vai('kb');
   }
-  await vittoria();}
+  bolla=null;await vittoria();}
 async function livello3(){
   ripristinaPC();attivi(1);metti('kb');rb.pacco=null;rb.faccia='ok';
-  await Wt(200);attivi(2);nuovoPezzo('cpu',FRASI.cpu[0]);await Wt(2800);
+  await Wt(200);attivi(2);
   for(const seq of [['3','+','5','='],['2','+','5','=']]){
     pc.ram=[];pc.mon=null;pc.cpuRis=null;
-    biglietto=[{t:'d',v:seq[0]},{t:'o',v:'+'},{t:'d',v:seq[2]},{t:'o',v:'='}];
+    biglietto=[{t:'d',v:seq[0]},{t:'o',v:'+'},{t:'d',v:seq[2]},{t:'o',v:'='}];if(seq[0]==='3'){ammetti=true;nuovoPezzo('cpu',FRASI.cpu[0]);await Wt(900);}
     for(let i=0;i<4;i++){
       let ok=false;
       while(!ok){const v=await aspettaTasto();await tastoPremuto(v);rb.pacco={v};
@@ -325,19 +329,18 @@ async function livello3(){
     pc.ram=[];rb.pacco={v:val};await vai('mon');rb.pacco=null;pc.mon=val;S.ding();coriandoli(ST.mon[0],ST.mon[1]-60,16);rb.faccia='felice';
     await Wt(1300);if(seq[0]==='3'){di(FRASI.cpu[2]);await Wt(2400);}rb.faccia='ok';pc.mon=null;await vai('kb');
   }
-  await vittoria();}
+  bolla=null;await vittoria();}
 async function livello4(){
   ripristinaPC();attivi(2);metti('mon');rb.pacco=null;rb.faccia='ok';pc.ram=['8'];pc.mon='8';
-  await Wt(200);attivi(3);nuovoPezzo('dsk',FRASI.hd[0]);await Wt(2800);
-  biglietto=[{t:'salva'},{t:'spegni'},{t:'accendi'},{t:'disco'}];
+  await Wt(200);attivi(3);biglietto=[{t:'salva'},{t:'spegni'},{t:'accendi'},{t:'disco'}];preparaClic('salva');ammetti=true;nuovoPezzo('dsk',FRASI.hd[0]);await Wt(900);
   await vai('ram');
   await aspettaClic('salva');S.clic();biglietto[0].fatto=true;rb.pacco={v:'8'};pc.ram=[];await vai('dsk');pc.cassetto=1;S.ram();await Wt(500);rb.pacco=null;pc.dsk='8';pc.cassetto=0;S.ding();await Wt(500);await vai('ram');
   await aspettaClic('power');S.clic();biglietto[1].fatto=true;pc.acceso=false;pc.mon=null;sbuffi(ST.ram[0],160,8);pc.ram=[];S.pop();di(FRASI.ram[2]);await Wt(2800);
-  await aspettaClic('power');S.clic();biglietto[2].fatto=true;pc.acceso=true;S.bip();await Wt(1200);
+  bolla=null;await aspettaClic('power');S.clic();bolla=null;biglietto[2].fatto=true;pc.acceso=true;S.bip();await Wt(1200);
   await aspettaClic('disco');S.clic();biglietto[3].fatto=true;await vai('dsk');pc.cassetto=1;S.ram();await Wt(500);rb.pacco={v:'8'};pc.dsk=null;pc.cassetto=0;
   await vai('ram');pc.ram=['8'];rb.pacco=null;await Wt(500);rb.pacco={v:'8'};pc.ram=[];await vai('mon');rb.pacco=null;pc.mon='8';S.ding();coriandoli(ST.mon[0],ST.mon[1]-60,20);rb.faccia='felice';
   di(FRASI.hd[1]);await Wt(2800);
-  await vittoria();}
+  bolla=null;await vittoria();}
 
 // ---------- livelli 5-10: il programma sta nella RAM ----------
 let nid=0;
@@ -373,7 +376,7 @@ function cellaW(){return Math.min(104,(SCH.w-40)/cfgR().n);}
 function cellaX(c){const cw=cellaW(),n=cfgR().n;return SCH.x+SCH.w/2-n*cw/2+c*cw+cw/2;}
 function misura(n){
   if(n.k==='slot')return {w:88,h:88};
-  if(n.k==='box'){let w=0,h=0;for(const c of n.kids){const m=misura(c);w+=m.w+10;h=Math.max(h,m.h);}return {w:Math.max(w+14,n.head==='ripeti'?118:100),h:h+62};}
+  if(n.k==='box'){let w=0,h=0;for(const c of n.kids){const m=misura(c);w+=m.w+10;h=Math.max(h,m.h);}return {w:Math.max(w+14,n.head==='ripeti'?118:110),h:h+82};}
   if(n.k==='se'){const a=misura(n.a),b=misura(n.b);return {w:a.w+b.w+30,h:Math.max(a.h,b.h)+14};}
   return {w:0,h:0};}
 function disegnaNodo(n,x,y){const m=misura(n);
@@ -385,24 +388,24 @@ function disegnaNodo(n,x,y){const m=misura(n);
     if(!PR.esegue&&PR.hintOn&&hintSlot()===n.id&&n.card)luce(x,y,88,88,12);
     return m;}
   if(n.k==='box'){const col=n.head==='muro'?'#c9744a':n.head==='altr'?'#7aa7ff':ARA;
-    rr(x,y,m.w,m.h,14,'rgba(255,255,255,.14)',col,6);rr(x,y,m.w,44,14,col);
-    if(n.head==='ripeti'){giri(x+24,y+22,12);for(let i=0;i<n.n;i++)cerchio(x+52+i*13,y+22,5,'#fff');}
-    else if(n.head==='sempre')infinito(x+m.w/2,y+22);
-    else if(n.head==='muro')muro(x+m.w/2,y+22);
-    else{muro(x+m.w/2,y+22);g.lineWidth=6;g.strokeStyle=ROS;g.lineCap='round';g.beginPath();g.moveTo(x+m.w/2-24,y+38);g.lineTo(x+m.w/2+24,y+6);g.stroke();}
-    let cx=x+10;for(const c of n.kids){const mm=disegnaNodo(c,cx,y+52);cx+=mm.w+10;}return m;}
+    rr(x,y,m.w,m.h,14,'rgba(255,255,255,.14)',col,6);rr(x,y,m.w,64,14,col);
+    if(n.head==='ripeti'){giri(x+24,y+32,12);for(let i=0;i<n.n;i++)cerchio(x+52+i*13,y+32,5,'#fff');}
+    else if(n.head==='sempre')infinito(x+m.w/2,y+32);
+    else if(n.head==='muro'){g.save();g.translate(x+m.w/2,y+32);g.scale(1.5,1.5);muro(0,0);g.restore();}
+    else{g.save();g.translate(x+m.w/2,y+32);g.scale(1.5,1.5);muro(0,0);g.restore();g.lineWidth=8;g.strokeStyle=ROS;g.lineCap='round';g.beginPath();g.moveTo(x+m.w/2-38,y+56);g.lineTo(x+m.w/2+38,y+8);g.stroke();}
+    let cx=x+10;for(const c of n.kids){const mm=disegnaNodo(c,cx,y+72);cx+=mm.w+10;}return m;}
   if(n.k==='se'){const a=misura(n.a);disegnaNodo(n.a,x,y+7);disegnaNodo(n.b,x+a.w+30,y+7);
     g.lineWidth=5;g.strokeStyle='rgba(255,255,255,.7)';g.beginPath();g.moveTo(x+a.w+4,y+m.h/2);g.lineTo(x+a.w+26,y+m.h/2);g.stroke();return m;}
   return m;}
 function giri(cx,cy,r){g.lineWidth=5;g.strokeStyle='#fff';g.lineCap='round';g.beginPath();g.arc(cx,cy,r,.4,Math.PI*1.7);g.stroke();g.beginPath();g.moveTo(cx+r-2,cy-9);g.lineTo(cx+r+2,cy+2);g.lineTo(cx+r-10,cy+1);g.stroke();}
 function infinito(cx,cy){g.lineWidth=6;g.strokeStyle='#fff';g.beginPath();g.moveTo(cx,cy);g.bezierCurveTo(cx+10,cy-18,cx+34,cy-18,cx+34,cy);g.bezierCurveTo(cx+34,cy+18,cx+10,cy+18,cx,cy);g.bezierCurveTo(cx-10,cy-18,cx-34,cy-18,cx-34,cy);g.bezierCurveTo(cx-34,cy+18,cx-10,cy+18,cx,cy);g.stroke();}
 function muro(cx,cy){g.save();g.translate(cx,cy);for(let r=0;r<3;r++)for(let c=0;c<3;c++){g.fillStyle='#fff';g.fillRect(-27+c*18+(r%2?-9:0),-18+r*13,16,11);}g.restore();}
-function carta(tipo,x,y,w){const col=tipo===PASSO||tipo===RUOTA?'#4C97FF':tipo===ATT?'#FFAB19':'#9966FF';
+function carta(tipo,x,y,w){const col=tipo===PASSO||tipo===RUOTA?'#4C97FF':tipo===ATT?'#FFAB19':tipo===PENSA?'#1aa59a':'#9966FF';
   rr(x,y+5,w,w,14,'rgba(0,0,0,.28)');rr(x,y,w,w,14,col,'#fff',4);g.save();g.translate(x+w/2,y+w/2);g.scale(w/100,w/100);g.lineCap='round';g.lineJoin='round';
   if(tipo===PASSO){for(const [ox,oy] of[[-12,10],[8,-8]]){g.fillStyle='#fff';g.beginPath();g.ellipse(ox,oy+6,9,13,.2,0,7);g.fill();g.beginPath();g.ellipse(ox+2,oy-12,7,8,.2,0,7);g.fill();}
     g.beginPath();g.moveTo(20,-30);g.lineTo(34,-20);g.lineTo(20,-10);g.lineWidth=6;g.strokeStyle='#fff';g.stroke();}
   else if(tipo===RUOTA){g.lineWidth=8;g.strokeStyle='#fff';g.beginPath();g.arc(0,0,22,Math.PI*.9,Math.PI*2.1);g.stroke();g.beginPath();g.moveTo(24,-12);g.lineTo(24,4);g.lineTo(10,-2);g.closePath();g.fillStyle='#fff';g.fill();}
-  else if(tipo===ATT){g.fillStyle='#fff';g.beginPath();g.moveTo(-18,-26);g.lineTo(18,-26);g.lineTo(2,0);g.lineTo(18,26);g.lineTo(-18,26);g.lineTo(-2,0);g.closePath();g.fill();g.fillStyle='#FFAB19';g.fillRect(-9,18,18,5);g.fillRect(-4,-10,8,8);}
+  else if(tipo===ATT){g.fillStyle='#fff';g.fillRect(-24,-34,48,7);g.fillRect(-24,27,48,7);g.beginPath();g.moveTo(-18,-26);g.lineTo(18,-26);g.lineTo(2,0);g.lineTo(18,26);g.lineTo(-18,26);g.lineTo(-2,0);g.closePath();g.fill();g.fillStyle='#e07b00';g.beginPath();g.moveTo(-14,26);g.lineTo(14,26);g.lineTo(0,8);g.closePath();g.fill();g.fillRect(-1.5,-4,3,14);g.fillStyle='#FFAB19';g.beginPath();g.moveTo(-12,-24);g.lineTo(12,-24);g.lineTo(0,-10);g.closePath();g.fill();cerchio(26,-26,15,'#fff','#e07b00',3);txt('1',26,-25,22,'#e07b00');}
   else if(tipo===DIRE){g.fillStyle='#fff';g.beginPath();g.roundRect(-28,-26,56,38,14);g.fill();g.beginPath();g.moveTo(-10,10);g.lineTo(-18,26);g.lineTo(4,10);g.fill();for(let i=0;i<3;i++)cerchio(-14+i*14,-8,4,VIO);}
   else if(tipo===PENSA){for(const [ox,oy,r] of[[-4,-8,16],[12,-14,12],[-18,-12,11],[8,-2,12]])cerchio(ox,oy,r,'#fff');cerchio(-14,18,6,'#fff');cerchio(-24,28,4,'#fff');}
   g.restore();}
@@ -445,7 +448,7 @@ function hintSlot(){const s=slotsDi(PR.prog),sol=cfgR().sol;for(let i=0;i<s.leng
 function hintCarta(){const s=slotsDi(PR.prog),sol=cfgR().sol;for(let i=0;i<s.length;i++){if(s[i].card!==sol[i])return s[i].card?null:sol[i];}return null;}
 function disegnaPalette(){const c=cfgR();const vuoto=slotsDi(PR.prog).some(s=>!s.card);
   c.pal.forEach((t,i)=>{const x=40+i*118,y=PALY+22;carta(t,x,y,100);clicca(x,y,100,100,'carta',t);
-    if(vuoto&&!PR.esegue&&(c.pal.length===1||(PR.hintOn&&hintCarta()===t)))luce(x,y,100,100,16);});
+    if(vuoto&&!PR.esegue&&(c.pal.length===1||(PR.hintOn&&hintCarta()===t)||(performance.now()-ultimoClic>15000)))luce(x,y,100,100,16);});
   const pieni=!vuoto;const x=1090,y=528,w=150,h=110;
   g.save();if(pieni&&!PR.esegue){g.shadowColor=GIA;g.shadowBlur=30*(.4+.6*pulsa(false));}
   rr(x,y,w,h,22,pieni&&!PR.esegue?VER:'#6b7a70','#fff',6);g.restore();
@@ -461,7 +464,7 @@ function* percorri(nodes){
   }}
 const MAXT=40;
 async function esegui(){
-  if(PR.esegue)return;const gg=gen;const c=cfgR();PR.esegue=true;ultimoClic=performance.now();
+  if(PR.esegue)return;const gg=gen;const c=cfgR();PR.esegue=true;ultimoClic=performance.now();bolla=null;
   ripristinaStage();await Wt(300);
   let esito=null,vinto=false,tick=0;
   const vincolo=()=>c.amico!==undefined?PR.gatoSveglio:c.flags.every(f=>PR.bandiere.has(f));
@@ -486,22 +489,22 @@ async function esegui(){
   }
   PR.cur=null;if(gg!==gen)return;
   if(vinto)await roundOk();else{await roundKo(esito||'fine');PR.esegue=false;}}
-async function roundOk(){rb.faccia='felice';S.fanfara();coriandoli(rb.x,rb.y-90,30);
+async function roundOk(){bolla=null;rb.faccia='felice';S.fanfara();coriandoli(rb.x,rb.y-90,30);
   for(let i=0;i<2;i++){await tw(rb,{salto:44},200);await tw(rb,{salto:0},200);}
   if(PR.r<PR.rounds.length-1){PR.r++;await Wt(500);caricaRound();di(cfgR().frase);ultimoClic=performance.now();}
   else await vittoria();}
 async function roundKo(es){PR.fallimenti++;S.scivola();
-  if(es==='cancello'){di('BONK! Il cancello è ancora chiuso!');await Wt(1600);}
-  else if(es==='giri'){rb.faccia='giro';S.boing();di('Mi gira la testa!');for(let i=0;i<2;i++){await tw(rb,{rot:6.28},500);rb.rot=0;}await Wt(400);}
+  if(es==='cancello'){di('BONK! Il cancello è ancora chiuso! Aspettiamo un pochino?');await Wt(1600);}
+  else if(es==='giri'){rb.faccia='giro';S.boing();di('Mi gira la testa! Cambiamo i blocchi?');for(let i=0;i<2;i++){await tw(rb,{rot:6.28},500);rb.rot=0;}await Wt(400);}
   else if(es==='pensa'){di('Il gatto non sente i pensieri! Bisogna dire.');await Wt(2200);}
-  else{rb.faccia='ops';rb.stelle=1;S.boing();di('Non sono arrivato! Cambiamo le carte?');await Wt(2000);}
+  else{rb.faccia='ops';rb.stelle=1;S.boing();di(cfgR().amico!==undefined?'Il gatto dorme ancora! Cambiamo i blocchi?':'Non sono arrivato alla bandiera! Cambiamo i blocchi?');await Wt(2000);}
   ripristinaStage();if(PR.fallimenti>=1)PR.hintOn=true;}
 function clicCarta(t){if(PR.esegue)return;const s=slotsDi(PR.prog).find(x=>!x.card);if(!s)return;s.card=t;S.clic();}
 function clicSlot(id){if(PR.esegue)return;const s=slotsDi(PR.prog).find(x=>x.id===id);if(s&&s.card){s.card=null;S.pop();}}
 async function livelloProg(n){PR.rounds=ROUNDS[n-4];PR.r=0;caricaRound();await Wt(200);di(cfgR().frase);}
 
 // ---------- caricamento livello e ciclo di gioco ----------
-function carica(n){gen++;tweens.length=0;attesa=null;liv=n;fineLivello=false;biglietto=[];parti=[];aq.on=0;pc.nuovo={};bolla=null;
+function carica(n){gen++;pre=null;ammetti=false;tweens.length=0;attesa=null;liv=n;fineLivello=false;biglietto=[];parti=[];aq.on=0;pc.nuovo={};bolla=null;
   rb.faccia='ok';rb.rot=0;rb.salto=0;rb.stelle=0;rb.pacco=null;rb.occhiali=0;rb.s=1;rb.dir=1;rb.mano=0;ripristinaPC();speechCancel();
   ultimoClic=performance.now();
   if(n<4)guarda([livello1,livello2,livello3,livello4][n]);else guarda(()=>livelloProg(n));}
@@ -517,7 +520,7 @@ function clic(h){
   if(h.k==='casa'){location.href=MENU;return;}
   if(h.k==='livello'){carica(h.v);return;}
   if(h.k==='prossimo'){carica(liv+1);return;}
-  if(modo()==='pc'){if(attesa&&attesa.filtro(h)){const a=attesa;attesa=null;a.ok(h);}}
+  if(modo()==='pc'){if(attesa&&attesa.filtro(h)){const a=attesa;attesa=null;a.ok(h);}else if(ammetti&&!attesa){pre=h;}}
   else{if(h.k==='carta')clicCarta(h.v);else if(h.k==='slot')clicSlot(h.v);else if(h.k==='via'){if(slotsDi(PR.prog).every(s=>s.card))esegui();else S.boing();}}}
 
 // ---------- disegno di tutto ----------
@@ -529,7 +532,7 @@ function schermataIniziale(){sfondo();
   robot();
   const x=W/2-90,y=236,w=180,h=110;g.save();g.shadowColor=GIA;g.shadowBlur=36*(.4+.6*pulsa(false));rr(x,y,w,h,26,VER,'#fff',8);g.restore();
   g.beginPath();g.moveTo(x+68,y+26);g.lineTo(x+130,y+55);g.lineTo(x+68,y+84);g.closePath();g.fillStyle='#fff';g.fill();luce(x,y,w,h,26);}
-function attesaTasti(){if(!attesa||modo()!=='pc')return null;const b=biglietto.find(x=>!x.fatto&&(x.t==='d'||x.t==='o'));return b?[b.v]:null;}
+function attesaTasti(){if(!(attesa||ammetti)||modo()!=='pc')return null;const b=biglietto.find(x=>!x.fatto&&(x.t==='d'||x.t==='o'));return b?[b.v]:null;}
 function disegna(){hit=[];
   if(inizio){schermataIniziale();return;}
   sfondo();
