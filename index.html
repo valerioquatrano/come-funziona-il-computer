@@ -131,21 +131,43 @@ function bus(att){rr(60,BUSY-26,1170,52,10,'#4b525e');
   const sp=(k,a,b)=>{const x=ST[k][0];rr(x-22,Math.min(a,b),44,Math.abs(b-a),6,'#4b525e');};
   if(att.kb)sp('kb',BUSY,466);if(att.mon)sp('mon',BUSY,222);if(att.ram)sp('ram',BUSY,230);if(att.cpu)sp('cpu',BUSY,466);if(att.dsk)sp('dsk',BUSY,456);}
 // ---------- pezzi del computer ----------
-const pc={ram:[],mon:null,dsk:null,acceso:true,attivi:{},nuovo:{},cpuGira:0,cpuRis:null,cassetto:0,monOps:0,banana:null,volo:null,premuto:null,attRam:false,attSalva:false,attPower:false,attApri:false};
+const pc={ram:[],mon:null,dsk:null,acceso:true,attivi:{},nuovo:{},cpuGira:0,cpuRis:null,cassetto:0,monOps:0,banana:null,volo:null,premuto:null,zoom:0,attKb:false,tl:0,attRam:false,attSalva:false,attPower:false,attApri:false};
 function segnaposto(x,y,w,h){g.save();g.setLineDash([14,10]);rr(x,y,w,h,18,'rgba(0,0,0,.25)','rgba(255,255,255,.55)',5);g.restore();
   txt('?',x+w/2,y+h/2+4,Math.min(w,h)*.5,'rgba(255,255,255,.65)');}
 function cornice(k,x,y,w,h){const n=pc.nuovo[k];const s=(n===undefined||n>1.2)?1:1+.15*Math.sin(n/1.2*Math.PI);g.save();g.translate(x+w/2,y+h/2);g.scale(s,s);g.translate(-w/2,-h/2);}
 function raggi(k,x,y){const n=pc.nuovo[k];if(n===undefined||n>1.8)return;g.save();g.translate(x,y);g.rotate(n*1.5);for(let i=0;i<10;i++){g.rotate(Math.PI/5);g.fillStyle=`rgba(255,195,0,${.6*(1-n/1.8)})`;g.fillRect(-4,-62-n*22,8,26);}g.restore();}
+const FUC='#FD42D2';
 const KB={x:40,y:466,w:340,h:210};
-function tastiePC(){const l=[2,3,5,7].map((v,i)=>({v:String(v),x:KB.x+22+i*78,y:KB.y+44}));
-  if(pc.attivi.cpu){l.push({v:'+',x:KB.x+22,y:KB.y+122});l.push({v:'=',x:KB.x+100,y:KB.y+122});}return l;}
-function disegnaKB(att){cornice('kb',KB.x,KB.y,KB.w,KB.h);rr(0,0,KB.w,KB.h,18,'#e9edf3','#7d8794',6);rr(14,14,KB.w-28,22,8,'#cfd6e0');g.restore();
-  for(const t of tastiePC()){const prem=pc.premuto===t.v;const dy=prem?5:0;
-    rr(t.x,t.y+dy+6,70,70,12,'#9aa6b6');rr(t.x,t.y+dy,70,70,12,prem?'#ffe9a0':'#fff','#6b7686',4);
-    txt(t.v,t.x+35,t.y+dy+37,40,t.v==='+'||t.v==='='?VER:SCU);
-    clicca(t.x,t.y,70,70,'tasto',t.v);
-    if(att&&att.includes(t.v))luce(t.x,t.y,70,70,12);}
+const ZK={x:300,y:300,w:700,h:400};   // la tastiera ingrandita (zoom)
+function tastiePC(){const l=[2,3,5,7].map((v,i)=>({v:String(v),x:ZK.x+40+i*160,y:ZK.y+86}));
+  if(pc.attivi.cpu){l.push({v:'+',x:ZK.x+40,y:ZK.y+236});l.push({v:'=',x:ZK.x+200,y:ZK.y+236});}return l;}
+// tasto vero: cappuccio chiaro con bordo e bordo basso scuro (ombra)
+function keycap(x,y,w,h,lab,prem,col){const dy=prem?Math.min(5,h*.12):0,sh=Math.max(3,h*.14);
+  rr(x,y+sh,w,h,Math.min(8,h*.28),'#8b95a5');rr(x,y+dy,w,h,Math.min(8,h*.28),prem?'#ffe9a0':(col||'#fff'),'#6b7686',Math.max(2,h*.06));
+  if(lab)txt(lab,x+w/2,y+dy+h/2+1,Math.min(h*.55,w*.6),lab==='+'||lab==='='?VER:SCU);}
+function etichetta(nome,cx,cy,k){const w=nome.length*17+34;rr(cx-w/2,cy-16,w,32,16,'#fff','#143a2a',4);txt(nome,cx,cy+1,20,SCU);
+  const n=pc.nuovo[k],mostra=pc.tl<5||(n!==undefined&&n<5);if(mostra){const r=Math.sin(tempo*7)*5;g.fillStyle=FUC;g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.moveTo(cx-w/2-46+r,cy-12);g.lineTo(cx-w/2-16+r,cy);g.lineTo(cx-w/2-46+r,cy+12);g.closePath();g.fill();g.stroke();}}
+function disegnaKB(att){cornice('kb',KB.x,KB.y,KB.w,KB.h);rr(0,0,KB.w,KB.h,18,'#e9edf3','#7d8794',6);g.restore();
+  const X=KB.x,Y=KB.y;
+  for(let i=0;i<12;i++)keycap(X+14+i*26,Y+12,22,16,'',false,'#dfe4ec');                          // fila in alto (tasti funzione)
+  const cifre='1234567890';for(let i=0;i<10;i++)keycap(X+14+i*31,Y+38,28,26,cifre[i],false);
+  const riga=(txtr,off,y)=>{for(let i=0;i<txtr.length;i++)keycap(X+14+off+i*31,y,28,26,txtr[i],false);};
+  riga('QWERTYUIOP',8,Y+72);riga('ASDFGHJKL',20,Y+106);riga('ZXCVBNM',34,Y+140);        // file sfalsate come nelle tastiere vere
+  keycap(X+14,Y+172,60,24,'',false,'#dfe4ec');keycap(X+86,Y+172,170,24,'',false);keycap(X+268,Y+172,58,24,'',false,'#dfe4ec'); // barra spaziatrice lunga
+  if(!pc.zoom&&(attesa||ammetti)&&modo()==='pc')clicca(X,Y,KB.w,KB.h,'kb');
+  if(pc.attKb&&!pc.zoom){luce(X,Y,KB.w,KB.h,18);
+    rr(X-6,Y-70,KB.w+12,50,16,'#fff','#143a2a',4);txt('Premi un tasto della tastiera',X+KB.w/2,Y-45,23,SCU);}
   raggi('kb',KB.x+KB.w/2,KB.y+KB.h/2);}
+function disegnaZoomKB(att){const z=pc.zoom;if(z<.01)return;
+  g.save();g.globalAlpha=Math.min(1,z*1.4)*.4;g.fillStyle='#0d241a';g.fillRect(0,0,W,H);g.globalAlpha=z*z;
+  const e=z*z*(3-2*z),sc=.45+.55*e,cx=ZK.x+ZK.w/2,cy=ZK.y+ZK.h/2;     // la tastiera «sale» dalla tastiera vera e si ingrandisce
+  g.translate(KB.x+KB.w/2+(cx-KB.x-KB.w/2)*e,KB.y+KB.h/2+(cy-KB.y-KB.h/2)*e);g.scale(sc,sc);g.translate(-cx,-cy);
+  rr(ZK.x,ZK.y,ZK.w,ZK.h,28,'#e9edf3','#7d8794',6);
+  txt('Premi un tasto della tastiera',ZK.x+ZK.w/2,ZK.y+40,34,SCU);
+  for(const t of tastiePC()){const prem=pc.premuto===t.v;keycap(t.x,t.y,130,130,t.v,prem);
+    if(z>.95)clicca(t.x,t.y,130,130,'tasto',t.v);
+    if(z>.95&&att&&att.includes(t.v))luce(t.x,t.y,130,130,16);}
+  g.restore();}
 const MON={x:1010,y:14,w:240,h:176};
 function disegnaMON(){cornice('mon',MON.x,MON.y,MON.w,MON.h);rr(0,0,MON.w,MON.h,16,'#3a3f4b','#1d2028',6);
   rr(12,12,MON.w-24,MON.h-24,8,pc.acceso?'#0f2b3d':'#0a0a0a');
@@ -231,11 +253,11 @@ function disegnaAquila(){if(!aq.on)return;g.save();g.translate(aq.x,aq.y);g.scal
 
 // ---------- frasi del robottino (12 frasi di Anna Maria, EIN-794) ----------
 const FRASI={
- tast:['Premi un tasto: il postino porta la lettera!','Ogni tasto è un campanello: drin, arriva un pacco!'],
- ram:['La RAM è il banco del lavoro di adesso.','Qui metto i pacchi che servono subito!','Computer spento! Il banco della RAM si svuota tutto!'],
- cpu:['La CPU è il cervello: pensa velocissima!','Pacco aperto, deciso! Più veloce di uno starnuto!','Il cervello fa mille conti mentre batti le ciglia.'],
- hd:['L\'hard disk è l\'armadio: qui tutto resta.','Anche se spegni, l\'armadio ricorda tutto!'],
- mon:['Il monitor è la finestra: guarda cosa abbiamo fatto!','Pacco consegnato! Ecco il disegno sulla finestra!'],
+ tast:['Premi un tasto della tastiera del computer: il postino porta la lettera!','Ogni tasto della tastiera è un campanello: drin, arriva un pacco!'],
+ ram:['La RAM del computer è il banco del lavoro di adesso.','Qui, nella RAM del computer, metto i pacchi che servono subito!','Computer spento! Il banco della RAM del computer si svuota tutto!'],
+ cpu:['La CPU del computer è il cervello: pensa velocissima!','Pacco aperto, deciso! La CPU del computer è più veloce di uno starnuto!','Il cervello del computer fa mille conti mentre batti le ciglia.'],
+ hd:['L\'hard disk del computer è l\'armadio: qui tutto resta.','Anche se spegni, l\'armadio del computer ricorda tutto!'],
+ mon:['Il monitor del computer è la finestra: guarda cosa abbiamo fatto!','Pacco consegnato al monitor del computer! Ecco il disegno sulla finestra!'],
 };
 // ---------- percorsi del robottino sul bus ----------
 async function vai(a){
@@ -272,9 +294,9 @@ function disegnaProssimo(){if(!fineLivello)return;const ult=liv>=NLIV-1;const cx
   luce(cx-r,cy-r,2*r,2*r,r);}
 
 // ---------- livelli 1-4: i pezzi ----------
-function ripristinaPC(){pc.ram=[];pc.mon=null;pc.dsk=null;pc.acceso=true;pc.cpuGira=0;pc.cpuRis=null;pc.cassetto=0;pc.monOps=0;pc.banana=null;pc.volo=null;pc.disegno=false;pc.premuto=null;pc.attRam=pc.attSalva=pc.attPower=pc.attApri=false;}
-async function tastoPremuto(v){pc.premuto=v;S.tasto();await Wt(140);pc.premuto=null;}
-function aspettaTasto(){return prossimoClic(h=>h.k==='tasto').then(h=>h.v);}
+function ripristinaPC(){pc.ram=[];pc.mon=null;pc.dsk=null;pc.acceso=true;pc.cpuGira=0;pc.cpuRis=null;pc.cassetto=0;pc.monOps=0;pc.banana=null;pc.volo=null;pc.disegno=false;pc.premuto=null;pc.zoom=0;pc.attKb=false;pc.tl=0;bolla=null;pc.attRam=pc.attSalva=pc.attPower=pc.attApri=false;}
+async function tastoPremuto(v){bolla=null;pc.premuto=v;S.tasto();await Wt(180);pc.premuto=null;await tw(pc,{zoom:0},520);}
+async function aspettaTasto(){pc.attKb=true;await prossimoClic(h=>h.k==='kb');pc.attKb=false;S.clic();ammetti=true;await tw(pc,{zoom:1},650);const h=await prossimoClic(h=>h.k==='tasto');return h.v;}
 function preparaClic(k){pc.attRam=k==='ram';pc.attSalva=k==='salva';pc.attPower=k==='power';pc.attApri=k==='disco';}
 async function aspettaClic(k){preparaClic(k);
   await prossimoClic(h=>h.k===k);pc.attRam=pc.attSalva=pc.attPower=pc.attApri=false;}
@@ -289,7 +311,7 @@ async function livello1(){
     while(!ok){const v=await aspettaTasto();await tastoPremuto(v);rb.pacco={v};
       if(v===n){await vai('mon');rb.pacco=null;pc.mon=v;S.ding();rb.faccia='felice';coriandoli(ST.mon[0],ST.mon[1]-60,14);ok=true;biglietto[0].fatto=true;
         if(!dettaMon){dettaMon=true;di(FRASI.mon[1]);}await Wt(1500);pc.mon=null;rb.faccia='ok';await vai('kb');}
-      else{await scenaOps('kb','mon');di('Riproviamo: premi il '+n);}}
+      else{await scenaOps('kb','mon');di('Riproviamo: premi il '+n+' sulla tastiera');}}
   }
   pc.disegno=true;await Wt(300);di(FRASI.mon[0]);await vittoria();}
 async function livello2(){
@@ -301,9 +323,9 @@ async function livello2(){
       let ok=false;
       while(!ok){const v=await aspettaTasto();await tastoPremuto(v);rb.pacco={v};
         if(v===seq[i]){await vai('ram');rb.pacco=null;pc.ram[i]=v;S.ram();biglietto[i].fatto=true;ok=true;if(!detta){detta=true;di(FRASI.ram[1]);}await vai('kb');}
-        else{await scenaOps('kb','ram');di('Riproviamo!');}}
+        else{await scenaOps('kb','ram');di('Riproviamo con un tasto della tastiera!');}}
     }
-    biglietto=[{t:'ram'},{t:'freccia'},{t:'mon'}];di('Tocca la RAM!');await aspettaClic('ram');S.clic();bolla=null;
+    biglietto=[{t:'ram'},{t:'freccia'},{t:'mon'}];di('Tocca la RAM del computer!');await aspettaClic('ram');S.clic();bolla=null;
     let testo='';
     for(let i=0;i<seq.length;i++){await vai('ram');const v=pc.ram[i];rb.pacco={v};pc.ram[i]=null;S.ram();await vai('mon');rb.pacco=null;testo+=v;pc.mon=testo;S.ding();}
     coriandoli(ST.mon[0],ST.mon[1]-60,16);rb.faccia='felice';await Wt(1300);rb.faccia='ok';pc.mon=null;await vai('kb');
@@ -319,7 +341,7 @@ async function livello3(){
       let ok=false;
       while(!ok){const v=await aspettaTasto();await tastoPremuto(v);rb.pacco={v};
         if(v===seq[i]){biglietto[i].fatto=true;ok=true;if(i<3){await vai('ram');rb.pacco=null;pc.ram[i]=v;S.ram();await vai('kb');}else rb.pacco=null;}
-        else{await scenaOps('kb','ram');di('Riproviamo!');}}
+        else{await scenaOps('kb','ram');di('Riproviamo con un tasto della tastiera!');}}
     }
     const val=String(parseInt(seq[0])+parseInt(seq[2]));
     await vai('ram');pc.ram=[];rb.pacco={v:seq[0]+'+'+seq[2]};await vai('cpu');rb.pacco=null;
@@ -350,7 +372,7 @@ const se=(a,b)=>({k:'se',a:box('muro',[a]),b:box('altr',[b]),id:nid++});
 const PASSO='passo',RUOTA='ruota',ATT='attendi',DIRE='dire',PENSA='pensa';
 const ROUNDS=[
   [{n:5,start:0,dir:1,flags:[3],pal:[PASSO],sol:[PASSO,PASSO,PASSO],mk:()=>[sl(),sl(),sl()],
-     frase:'Il programma sta nella RAM. La CPU legge un blocco alla volta!'}],
+     frase:'Il programma sta nella RAM del computer. La CPU del computer legge un blocco alla volta!'}],
   [{n:5,start:0,dir:1,flags:[4],gate:{c:2,open:3},pal:[PASSO,ATT],sol:[PASSO,ATT,PASSO,PASSO,PASSO],mk:()=>[sl(),sl(),sl(),sl(),sl()],
      frase:'Il cancello è chiuso! Bisogna aspettare un pochino.'},
    {n:5,start:3,dir:1,flags:[1],pal:[PASSO,RUOTA,ATT],sol:[RUOTA,PASSO,PASSO],mk:()=>[sl(),sl(),sl()],
@@ -544,18 +566,21 @@ function disegna(){hit=[];
     if(pc.attivi.dsk){disegnaDSK(pc.attSalva,pc.attApri);disegnaPOWER(pc.attPower);}else segnaposto(DSK.x,DSK.y,DSK.w,DSK.h);
     if(pc.banana){g.save();g.translate(pc.banana.x,pc.banana.y);g.rotate(-.2);g.fillStyle='#ffe135';g.beginPath();g.moveTo(-26,-6);g.quadraticCurveTo(0,28,30,-14);g.quadraticCurveTo(2,10,-26,-6);g.fill();g.strokeStyle='#8a6d00';g.lineWidth=3;g.stroke();g.restore();}
     disegnaBiglietto();robot();if(pc.volo)pacco(pc.volo.x,pc.volo.y,pc.volo.v);
-    disegnaBolla(40,240,392,72);
+    etichetta('TASTIERA',116,430,'kb');etichetta('MONITOR',MON.x+MON.w/2,258,'mon');
+    if(pc.attivi.ram)etichetta('RAM',600,250,'ram');if(pc.attivi.cpu)etichetta('CPU',600,692,'cpu');if(pc.attivi.dsk)etichetta('DISCO',1130,692,'dsk');
+    disegnaZoomKB(attesaTasti());
+    disegnaBolla(40,232,392,90);
   }else{
     disegnaPannelloProg();disegnaCPUpiccola();disegnaPalcoscenico();robot();disegnaFumetto();disegnaPalette();
     disegnaBolla(520,534,540,84);}
   disegnaProgresso();disegnaAquila();disegnaParti();disegnaProssimo();}
-function aggiorna(dt){tempo+=dt;aggTw(dt*vel);aggParti(dt);for(const k in pc.nuovo)pc.nuovo[k]+=dt;
+function aggiorna(dt){tempo+=dt;pc.tl+=dt;aggTw(dt*vel);aggParti(dt);for(const k in pc.nuovo)pc.nuovo[k]+=dt;
   if(rb.occ>0)rb.occ-=dt;else if(Math.random()<.01)rb.occ=.12;}
 function ciclo(t){const dt=Math.min(.05,(t-prima)/1000);prima=t;aggiorna(dt);disegna();requestAnimationFrame(ciclo);}
 requestAnimationFrame(ciclo);
 
 // per le prove automatiche (mai usato dal bambino)
-window.__pc={get liv(){return liv;},get fatti(){return fatti;},get fine(){return fineLivello;},get inizio(){return inizio;},set vel(v){vel=v;},
+window.__pc={get liv(){return liv;},get fatti(){return fatti;},get zoom(){return pc.zoom;},get fine(){return fineLivello;},get inizio(){return inizio;},set vel(v){vel=v;},
   carica(n){inizio=false;carica(n);},get pc(){return pc;},get PR(){return PR;},get bolla(){return bolla&&bolla.testo;},get hit(){return hit;},get biglietto(){return biglietto;},
   slots(){return slotsDi(PR.prog).map(s=>({id:s.id,card:s.card}));},get sol(){return cfgR().sol;},get rounds(){return PR.rounds;},get aq(){return aq;}};
 </script>
