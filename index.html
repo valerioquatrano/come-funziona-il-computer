@@ -93,7 +93,12 @@ let bolla=null;
 let narra=false,ULT3={a:'3',b:'5',val:'8'};   // narra: la voce che SPIEGA è una voce normale (non BIT)
 function mostra(t){bolla={testo:t,t:0,nasce:performance.now(),narra};}
 function di(t){if(voceInCorso()&&VOCI[t]&&_voceGen===gen){_inAttesa=t;return;}mostra(t);parla(t);}   // mai la voce del browser
-function taci(){if(bolla&&!bolla.fine)bolla.fine=performance.now();fermaVoce();}
+// una frase non si taglia mai a metà (utente 9/12/2026: «tutte le frasi si interrompono… le frasi devono terminarsi tutte quante»):
+// taci() aspetta la fine della voce in corso e delle frasi in coda; solo taci(true), cambiando livello, taglia subito.
+let _tacciaIn=null;
+function taci(forza){if(forza||(!voceInCorso()&&!_inAttesa)){if(_tacciaIn){clearInterval(_tacciaIn);_tacciaIn=null;}if(bolla&&!bolla.fine)bolla.fine=performance.now();fermaVoce();return;}
+  if(_tacciaIn)return;_tacciaIn=setInterval(()=>{if(!voceInCorso()&&!_inAttesa){clearInterval(_tacciaIn);_tacciaIn=null;taci(true);}},120);}
+async function fineVoce(){while(voceInCorso()||_inAttesa)await Wt(100);}   // si prosegue solo quando la frase è finita
 
 // ---------- utilità di disegno ----------
 const BLU='#2f7fe0',GIA='#FFC300',VER='#2e9e5b',ARA='#ff9a2e',ROS='#e8486a',SCU='#2C2C2C',CHI='#F4F5E4',VIO='#8a5cf5';
@@ -109,9 +114,16 @@ let hit=[];function clicca(x,y,w,h,k,v){const T=TX;hit.push({x:x*T.s+T.ox,y:y*T.
 let tempo=0;
 function pulsa(forte){return forte?(.5+.5*Math.sin(tempo*9)):(.5+.5*Math.sin(tempo*4));}
 let ultimoClic=performance.now();
-// bordo giallo che pulsa: chiede il clic. Due gradini: prima leggero, dopo 20 secondi forte.
-function luce(x,y,w,h,r=14){const forte=(performance.now()-ultimoClic)>20000;const p=pulsa(forte);
-  g.save();g.shadowColor=GIA;g.shadowBlur=(forte?34:14)*(.4+.6*p);rr(x-5,y-5,w+10,h+10,r+4,null,GIA,forte?8:5);g.restore();}
+// bordo giallo che pulsa: chiede il clic. Tre gradini (utente 9/12/2026: bambini di 6 anni e persone anziane non trovavano cosa premere):
+// prima luce leggera, dopo 8 secondi senza clic luce forte, dopo 16 secondi anche una freccia fucsia (mai rossa, mai gialla sul giallo) che indica dove premere.
+let _nFr=0,_tFr=-1;
+function freccia(x,y,w,h){if(tempo!==_tFr){_tFr=tempo;_nFr=0;}if(_nFr>=2)return;_nFr++;   // al massimo 2 frecce per fotogramma
+  const cx=x+w/2,su=y>110,d=su?1:-1,tip=su?y-8-(6+8*Math.abs(Math.sin(tempo*6))):y+h+8+(6+8*Math.abs(Math.sin(tempo*6)));
+  g.save();g.beginPath();g.moveTo(cx,tip);g.lineTo(cx+22,tip-28*d);g.lineTo(cx+9,tip-28*d);g.lineTo(cx+9,tip-72*d);g.lineTo(cx-9,tip-72*d);g.lineTo(cx-9,tip-28*d);g.lineTo(cx-22,tip-28*d);g.closePath();
+  g.lineJoin='round';g.lineWidth=5;g.strokeStyle='#fff';g.stroke();g.fillStyle='#FD42D2';g.fill();g.restore();}
+function luce(x,y,w,h,r=14){const att=performance.now()-ultimoClic,forte=att>8000;const p=pulsa(forte);
+  g.save();g.shadowColor=GIA;g.shadowBlur=(forte?34:14)*(.4+.6*p);rr(x-5,y-5,w+10,h+10,r+4,null,GIA,forte?8:5);g.restore();
+  if(att>16000)freccia(x,y,w,h);}
 function stella(x,y,r,col=GIA){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rad=i%2?r*.45:r;g.lineTo(x+Math.cos(a)*rad,y+Math.sin(a)*rad);}g.closePath();g.fillStyle=col;g.fill();}
 function spunta(x,y,s,col=VER){g.beginPath();g.moveTo(x-s,y);g.lineTo(x-s*.3,y+s*.7);g.lineTo(x+s,y-s*.7);g.lineWidth=s*.45;g.strokeStyle=col;g.lineCap='round';g.lineJoin='round';g.stroke();}
 
@@ -423,8 +435,8 @@ async function animSpiega(a,ramV){marca('spiegaAnim');const v=ramV[0]||'7';
   else if(a==='dskRam'){pc.ram=[];await tw(pc,{cassetto:1},380,easeOutBack);await scorri(R_DSK_RAM(0),'8');pc.ram=['8'];S.ram();await tw(pc,{cassetto:0},380,easeInBack);}}
 async function spiega(){const S=SPIEGA[liv];if(!S)return;const ramV=pc.ram.slice(),monV=pc.mon,dskV=pc.dsk;narra=true;
   for(const r of S){if(r.vuota){pc.ram=[];pc.mon=null;}else{pc.ram=ramV.slice();pc.mon=monV;}evid=r.luci.map(k=>RECT[k]);marca('spiega');di(r.t);
-    const an=r.a?animSpiega(r.a,ramV).catch(()=>{}):null;await Wt(2200+r.t.length*55);if(an)await an;}
-  narra=false;pc.ram=ramV;pc.mon=monV;pc.dsk=dskV;pc.cassetto=0;pc.cpuOn=false;evid=[];taci();}
+    const an=r.a?animSpiega(r.a,ramV).catch(()=>{}):null;await Wt(2200+r.t.length*55);if(an)await an;await fineVoce();}
+  await fineVoce();narra=false;pc.ram=ramV;pc.mon=monV;pc.dsk=dskV;pc.cassetto=0;pc.cpuOn=false;evid=[];taci();}
 // ---------- vittoria: occhiali pixel, chip e robottini che esultano, festa ----------
 async function saltiFesta(n=2){for(let i=0;i<n;i++){await tw(rb,{sq:.3},130);tw(rb,{sq:-.14},120).catch(()=>{});await tw(rb,{salto:60},240,t=>1-(1-t)*(1-t));await tw(rb,{salto:0},210,t=>t*t);await tw(rb,{sq:.28},80);await tw(rb,{sq:0},140,easeOutBack);}}
 async function vittoria(){
@@ -443,7 +455,7 @@ function disegnaProssimo(){if(!fineLivello)return;const ult=liv>=NLIV-1;const cx
   luce(cx-r,cy-r,2*r,2*r,r);}
 
 // ---------- livelli 1-4: i pezzi ----------
-function ripristinaPC(){pc.ram=[];pc.mon=null;pc.dsk=null;pc.acceso=true;pc.cpuGira=0;pc.cpuRis=null;pc.cpuRisS=1;pc.cpuPacco=null;pc.cpuOn=false;pc.dskPacco=null;pc.cassetto=0;pc.monOps=0;pc.banana=null;pc.volo=null;pc.disegno=false;pc.premuto=null;pc.zoom=0;pc.attKb=false;pc.tl=0;taci();pc.attRam=pc.attSalva=pc.attPower=pc.attApri=false;}
+function ripristinaPC(){pc.ram=[];pc.mon=null;pc.dsk=null;pc.acceso=true;pc.cpuGira=0;pc.cpuRis=null;pc.cpuRisS=1;pc.cpuPacco=null;pc.cpuOn=false;pc.dskPacco=null;pc.cassetto=0;pc.monOps=0;pc.banana=null;pc.volo=null;pc.disegno=false;pc.premuto=null;pc.zoom=0;pc.attKb=false;pc.tl=0;taci(true);pc.attRam=pc.attSalva=pc.attPower=pc.attApri=false;}
 async function tastoPremuto(v){taci();pc.premuto=v;S.tasto();await Wt(180);pc.premuto=null;marca('zoomChiudi');await tw(pc,{zoom:0},760);pc.zoom=0;}
 async function aspettaTasto(){pc.attKb=true;await prossimoClic(h=>h.k==='kb');pc.attKb=false;S.clic();ammetti=true;marca('zoomApri');await tw(pc,{zoom:1},650,easeOutBack);const h=await prossimoClic(h=>h.k==='tasto');return h.v;}
 function preparaClic(k){pc.attRam=k==='ram';pc.attSalva=k==='salva';pc.attPower=k==='power';pc.attApri=k==='disco';}
@@ -496,7 +508,7 @@ async function livello3(){
     await tw(pc.cpuPacco,{s:0},300);pc.cpuPacco=null;pc.cpuOn=false;pc.cpuGira=0;pc.cpuRis=val;pc.cpuRisS=0;tw(pc,{cpuRisS:1},750,easeOutBack).catch(()=>{});S.ding();if(r===0)di(FRASI.cpu[1]);await Wt(1500);
     pc.cpuRis=null;await scorri(R_CPU_RAM(0),val);pc.ram=[val];S.ram();await Wt(500);        // il risultato torna nella RAM
     await mandaMon(0,val);coriandoli(MON.x+MON.w/2,MON.y+MON.h/2,26);rb.faccia='felice';
-    await Wt(1300);if(r===0){di(FRASI.cpu[2]);await Wt(2400);}rb.faccia='ok';pc.mon=null;
+    await Wt(1300);if(r===0){di(FRASI.cpu[2]);await Wt(2400);await fineVoce();}rb.faccia='ok';pc.mon=null;
   }
   taci();await vittoria();}
 async function livello4(){
@@ -506,14 +518,14 @@ async function livello4(){
   marca('discoSalva');S.ronzio();await tw(pc,{cassetto:1},380,easeOutBack);await scorri(R_RAM_DSK(0),'8');      // una copia viaggia sul BUS fino al disco, la RAM tiene l'originale
   pc.dskPacco={v:'8'};await Wt(300);
   await tw(pc,{cassetto:0},400,easeInBack);pc.dskPacco=null;pc.dsk='8';S.ding();await Wt(500);
-  await aspettaClic('power');S.clic();biglietto[1].fatto=true;pc.acceso=false;pc.mon=null;pc.ram=[];S.pop();di(FRASI.ram[2]);await Wt(2800);
+  await aspettaClic('power');S.clic();biglietto[1].fatto=true;pc.acceso=false;pc.mon=null;pc.ram=[];S.pop();di(FRASI.ram[2]);await Wt(2800);await fineVoce();
   taci();await aspettaClic('power');S.clic();taci();biglietto[2].fatto=true;pc.acceso=true;S.bip();sfx('burp',.85);scintilleClic(600,160);await Wt(1200);
   await aspettaClic('disco');S.clic();biglietto[3].fatto=true;
   marca('discoRestituisce');S.ronzio();await tw(pc,{cassetto:1},380,easeOutBack);pc.dskPacco={v:'8'};await Wt(350);      // il cassetto si apre: una copia parte verso la RAM, l'hard disk tiene l'originale
   await scorri(R_DSK_RAM(0),'8');pc.ram=['8'];S.ram();      // l'originale resta nel cassetto, solo una copia viaggia
   await tw(pc,{cassetto:0},380,easeInBack);pc.dskPacco=null;
   await Wt(500);await mandaMon(0,'8');coriandoli(MON.x+MON.w/2,MON.y+MON.h/2,30);rb.faccia='felice';
-  di(FRASI.hd[1]);await Wt(2800);
+  di(FRASI.hd[1]);await Wt(2800);await fineVoce();
   taci();await vittoria();}
 
 // ---------- livelli 5-10: il programma sta nella RAM ----------
@@ -526,18 +538,36 @@ const ROUNDS=[
   [{n:5,start:0,dir:1,flags:[3],pal:[PASSO],sol:[PASSO,PASSO,PASSO],mk:()=>[sl(),sl(),sl()],
      frase:'Il programma sta nella RAM del computer. La CPU del computer legge un blocco alla volta!'}],
   [{n:5,start:0,dir:1,flags:[4],gate:{c:2,open:3},pal:[PASSO,ATT],sol:[PASSO,ATT,PASSO,PASSO,PASSO],mk:()=>[sl(),sl(),sl(),sl(),sl()],
-     frase:'Il cancello è chiuso! La CPU del computer mi fa aspettare un pochino.'},
+     frase:'Il cancello è chiuso e non posso passare! Il blocco con la clessidra mi fa aspettare, così il cancello si apre.'},
    {n:5,start:3,dir:1,flags:[1],pal:[PASSO,RUOTA,ATT],sol:[RUOTA,PASSO,PASSO],mk:()=>[sl(),sl(),sl()],
      frase:'La bandiera è dietro di me! La CPU del computer mi fa girare di mezzo giro.'}],
   [{n:6,start:0,dir:1,flags:[5],pal:[PASSO,RUOTA,ATT],sol:[PASSO],mk:()=>[box('ripeti',[sl()],5)],
-     frase:'La RAM del computer tiene un blocco solo, e la CPU del computer lo ripete cinque volte!'}],
+     frase:'Il blocco ripeti ripete cinque volte quello che c\'è dentro. Dentro mettiamo un passo, così BIT fa cinque passi!',ord:'Metti dentro il blocco ripeti: i piedini.'}],
   [{n:4,start:1,dir:1,flags:[0,3],rimbalza:true,pal:[PASSO,RUOTA,ATT],sol:[PASSO],mk:()=>[box('sempre',[sl()])],
-     frase:'Per sempre: la CPU del computer mi fa andare avanti e indietro, fino alle due bandiere!'}],
+     frase:'Il blocco per sempre ripete quello che c\'è dentro senza mai fermarsi. Dentro mettiamo un passo: BIT va avanti e indietro fino alle due bandiere!',ord:'Metti dentro il blocco per sempre: i piedini.'}],
   [{n:5,start:1,dir:1,flags:[0],pal:[PASSO,RUOTA,ATT],sol:[RUOTA,PASSO],mk:()=>[box('sempre',[se(sl(),sl())])],
-     frase:'Se c\'è il muro, la CPU del computer mi fa girare. Altrimenti faccio un passo!'}],
+     frase:'Se c\'è il muro, la CPU del computer mi fa girare. Altrimenti faccio un passo!',ord:'Nel posto del muro metti la freccia che gira, nell\'altro posto i piedini.'}],
   [{n:4,start:0,dir:1,amico:3,pal:[PASSO,DIRE,PENSA,RUOTA],sol:[PASSO,PASSO,DIRE],mk:()=>[sl(),sl(),sl()],
      frase:'Il robottino amico dorme! Se la CPU del computer mi fa dire qualcosa, si sveglia. Se penso soltanto, non mi sente.'}],
 ];
+// prima si ORDINA cosa mettere, poi, a round riuscito, si SPIEGA cosa è successo; dopo 2 errori l'ordine si ripete (utente 9/12/2026:
+// «se non capisce devi dirgli tu come fare… avanza, avanza, aspetta e poi avanza… prima gli ordini e poi gli spieghi che cosa è successo»)
+const NOMEB={[PASSO]:'i piedini',[RUOTA]:'la freccia che gira',[ATT]:'la clessidra',[DIRE]:'il fumetto',[PENSA]:'la nuvoletta'};
+const ordineDi=c=>c.ord||'Metti nella RAM'+(c.sol.length>1?', uno dopo l\'altro':'')+': '+c.sol.map(t=>NOMEB[t]).join(', ')+'.';
+const aiutoDi=c=>'Ti aiuto io! '+ordineDi(c);
+const SPR=[   // una spiegazione per ogni round, voce della narratrice; liv-4 = quale gruppo di round
+ ['Hai messo tre passi. La CPU del computer ha letto un blocco alla volta, nell\'ordine, e BIT ha camminato fino alla bandiera.'],
+ ['Il cancello era chiuso. Il blocco con la clessidra ha fatto aspettare BIT: intanto il cancello si è aperto e BIT è passato.','La bandiera era dietro BIT. Il blocco con la freccia che gira lo ha fatto voltare, poi BIT ha camminato fino alla bandiera.'],
+ ['Il blocco ripeti ha ripetuto il passo cinque volte. La CPU del computer lo ha letto cinque volte, e noi lo abbiamo messo una volta sola.'],
+ ['Il blocco per sempre ripete i suoi blocchi senza fermarsi. BIT va avanti e indietro finché ha preso le due bandiere.'],
+ ['Il blocco se controlla davanti a BIT. Se c\'è il muro, BIT gira. Altrimenti fa un passo. La CPU del computer decide ogni volta.'],
+ ['Il robottino amico ha sentito il fumetto e si è svegliato. Pensare soltanto non basta: per svegliarlo bisogna dire.']];
+// ogni blocco nuovo, la prima volta che compare, viene indicato (luce + freccia) e spiegato: «Questo blocco… fa…» (utente 9/12/2026: «non si intuisce da solo»)
+const SPIEGAB={[PASSO]:'Questo blocco, i piedini, fa fare un passo a BIT.',[ATT]:'Questo blocco, la clessidra, fa aspettare BIT per un momento.',[RUOTA]:'Questo blocco, la freccia che gira, fa voltare BIT dall\'altra parte.',[DIRE]:'Questo blocco, il fumetto, fa dire una cosa a BIT, così il robottino amico la sente.',[PENSA]:'Questo blocco, la nuvoletta, fa pensare BIT, ma nessuno lo sente.'};
+const introdotti=new Set();
+async function annuncia(){const c=cfgR();
+  for(const t of c.pal){if(introdotti.has(t))continue;introdotti.add(t);narra=true;PR.indica=t;di(SPIEGAB[t]);await Wt(1200);await fineVoce();await Wt(600);PR.indica=null;narra=false;}
+  PR.indica=null;di(c.frase);di(ordineDi(c));ultimoClic=performance.now();}
 const PR={r:0,rounds:null,prog:null,esegue:false,cur:null,cell:0,dir:1,fallimenti:0,bandiere:new Set(),gatoSveglio:false,svS:1,fumetto:null,cancello:0,tick:0,hintOn:false};
 let slotRects={};
 function slotsDi(nodes,out=[]){for(const n of nodes){if(n.k==='slot')out.push(n);else if(n.k==='box')slotsDi(n.kids,out);else if(n.k==='se'){slotsDi(n.a.kids,out);slotsDi(n.b.kids,out);}}return out;}
@@ -623,6 +653,7 @@ function hintSlot(){const s=slotsDi(PR.prog),sol=cfgR().sol;for(let i=0;i<s.leng
 function hintCarta(){const s=slotsDi(PR.prog),sol=cfgR().sol;for(let i=0;i<s.length;i++){if(s[i].card!==sol[i])return s[i].card?null:sol[i];}return null;}
 function disegnaPalette(){const c=cfgR();const vuoto=slotsDi(PR.prog).some(s=>!s.card);
   c.pal.forEach((t,i)=>{const x=690+i*88,y=474;carta(t,x,y,80);clicca(x,y,80,80,'carta',t);
+    if(PR.indica===t){luce(x,y,80,80,14);freccia(x,y,80,80);}   // blocco nuovo: indicato con luce e freccia mentre lo si spiega
     if(vuoto&&!PR.esegue&&(c.pal.length===1||(PR.hintOn&&hintCarta()===t)||(performance.now()-ultimoClic>15000)))luce(x,y,80,80,14);});
   const pieni=!vuoto;const x=300,y=468,w=150,h=100;
   g.save();if(pieni&&!PR.esegue){g.shadowColor=GIA;g.shadowBlur=30*(.4+.6*pulsa(false));}
@@ -666,20 +697,22 @@ async function esegui(){
   if(vinto)await roundOk();else{await roundKo(esito||'fine');PR.esegue=false;}}
 async function roundOk(){taci();rb.faccia='felice';S.fanfara();coriandoli(rb.x,rb.y-90,30);
   await saltiFesta(2);
-  if(PR.r<PR.rounds.length-1){PR.r++;await Wt(500);caricaRound();di(cfgR().frase);ultimoClic=performance.now();}
+  const sp=(SPR[liv-4]||[])[PR.r];if(sp){narra=true;di(sp);await Wt(1500);await fineVoce();narra=false;}   // dopo l'ordine, la spiegazione di cosa è successo
+  if(PR.r<PR.rounds.length-1){PR.r++;await Wt(500);caricaRound();guarda(annuncia);}
   else await vittoria();}
 async function roundKo(es){PR.fallimenti++;S.scivola();
   if(es==='cancello'){di('BONK! Il cancello è ancora chiuso! Cambiamo i blocchi nella RAM del computer?');await Wt(1600);}
   else if(es==='giri'){rb.faccia='giro';S.boing();di('Mi gira la testa! Cambiamo i blocchi nella RAM del computer?');for(let i=0;i<2;i++){await tw(rb,{rot:6.28},500);rb.rot=0;}await Wt(400);}
   else if(es==='pensa'){di('Il robottino amico non sente i pensieri! Bisogna dire.');await Wt(2200);}
   else{rb.faccia='ops';rb.stelle=1;S.boing();const nb=(cfgR().flags||[]).length;di(cfgR().amico!==undefined?'Il robottino amico dorme ancora! Cambiamo i blocchi nella RAM del computer?':(PR.bandiere.size>0&&PR.bandiere.size<nb?'Ho preso una bandiera, ma ne manca ancora una! Cambiamo i blocchi nella RAM del computer?':((cfgR().flags||[]).some(f=>!PR.bandiere.has(f)&&(f-PR.cell)*PR.dir<0)?'La bandiera è dietro di me! Cambiamo i blocchi nella RAM del computer?':'Mi sono fermato prima della bandiera! Cambiamo i blocchi nella RAM del computer?')));await Wt(2000);}
-  ripristinaStage();if(PR.fallimenti>=1)PR.hintOn=true;}
+  ripristinaStage();if(PR.fallimenti>=1)PR.hintOn=true;
+  if(PR.fallimenti>=2)di(aiutoDi(cfgR()));}   // dopo 2 errori glielo dico io, blocco per blocco
 function clicCarta(t){if(PR.esegue)return;const s=slotsDi(PR.prog).find(x=>!x.card);if(!s)return;s.card=t;S.clic();}
 function clicSlot(id){if(PR.esegue)return;const s=slotsDi(PR.prog).find(x=>x.id===id);if(s&&s.card){s.card=null;S.clic();}}
-async function livelloProg(n){PR.rounds=ROUNDS[n-4];PR.r=0;caricaRound();await Wt(200);di(cfgR().frase);}
+async function livelloProg(n){PR.rounds=ROUNDS[n-4];PR.r=0;caricaRound();await Wt(200);await annuncia();}
 
 // ---------- caricamento livello e ciclo di gioco ----------
-function carica(n){gen++;pre=null;ammetti=false;tweens.length=0;attesa=null;liv=n;fineLivello=false;biglietto=[];parti=[];aq.on=0;pc.nuovo={};taci();
+function carica(n){gen++;pre=null;ammetti=false;tweens.length=0;attesa=null;liv=n;fineLivello=false;biglietto=[];parti=[];aq.on=0;pc.nuovo={};taci(true);
   rb.faccia='ok';rb.rot=0;rb.salto=0;rb.stelle=0;rb.pacco=null;rb.occhiali=0;rb.s=1;rb.dir=1;rb.mano=0;rb.sq=0;rb.mov=false;fermaSuoni();ripristinaPC();speechCancel();
   ultimoClic=performance.now();
   if(n<4)guarda([livello1,livello2,livello3,livello4][n]);else guarda(()=>livelloProg(n));}
