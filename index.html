@@ -8,7 +8,23 @@
 html,body{margin:0;height:100%;background:#1b2a24;overflow:hidden;touch-action:none;user-select:none}
 canvas{display:block;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);cursor:default}
 </style>
-<script>/*account*//* Account unico Giochi Computer Junior (Valerio 8/12/2026): ogni gioco salva i suoi avanzamenti col nome del bambino attivo.
+<script>
+/* BLOCCHI_STANDARD_INIZIO */
+const BLOCCHI_DATI={"avanti":{"nome":"Avanti","col":"#4C97FF","el":[{"t":"s","d":"M16 50H82M58 26L82 50L58 74","w":12}]},"su":{"nome":"Su","col":"#4C97FF","rot":-90,"el":[{"t":"s","d":"M16 50H82M58 26L82 50L58 74","w":12}]},"giu":{"nome":"Giù","col":"#4C97FF","rot":90,"el":[{"t":"s","d":"M16 50H82M58 26L82 50L58 74","w":12}]},"destra":{"nome":"Destra","col":"#4C97FF","el":[{"t":"s","d":"M16 50H82M58 26L82 50L58 74","w":12}]},"sinistra":{"nome":"Sinistra","col":"#4C97FF","rot":180,"el":[{"t":"s","d":"M16 50H82M58 26L82 50L58 74","w":12}]},"gira":{"nome":"Gira","col":"#4C97FF","el":[{"t":"s","d":"M20 82V40A23 23 0 0 1 66 40V82","w":12},{"t":"s","d":"M43 64L66 87L89 64","w":12}]},"quando":{"nome":"Quando…","col":"#FFBF00","el":[{"t":"s","d":"M40 56V24a7 7 0 0 1 14 0V50M54 46a7 7 0 0 1 14 0V56M68 52a7 7 0 0 1 14 0V68c0 14-10 22-24 22H52c-10 0-14-5-22-15L18 60a7 7 0 0 1 12-7l10 10","w":7,"c":"#2C2C2C"}]},"aspetta":{"nome":"Aspetta","col":"#FFAB19","el":[{"t":"s","d":"M20 56A30 30 0 1 0 80 56A30 30 0 1 0 20 56Z","w":9},{"t":"s","d":"M50 56V36M40 14H60","w":9}]},"ripeti":{"nome":"Ripeti","col":"#FFAB19","el":[{"t":"s","d":"M12 50H32M24 40L34 50L24 60","w":8,"o":0.45},{"t":"s","d":"M38 50H58M48 40L58 50L48 60","w":8,"o":0.7},{"t":"s","d":"M64 50H84M74 40L84 50L74 60","w":8}]},"sempre":{"nome":"Per sempre","col":"#FFAB19","el":[{"t":"s","d":"M18 40V34a12 12 0 0 1 12-12H80M66 8L82 22L66 36","w":9},{"t":"s","d":"M82 60V66a12 12 0 0 1-12 12H20M34 92L18 78L34 64","w":9}]},"se":{"nome":"Se… altrimenti","col":"#FFAB19","el":[{"t":"s","d":"M50 90V54M50 54L24 20M50 54L76 20M24 38V20H42M58 20H76V38","w":10}]},"parla":{"nome":"Parla","col":"#9966FF","el":[{"t":"s","d":"M16 20H84V64H50L30 86V64H16Z","w":9}]},"pensa":{"nome":"Pensa","col":"#9966FF","el":[{"t":"f","d":"M24 44A16 16 0 1 0 56 44A16 16 0 1 0 24 44Z"},{"t":"f","d":"M47 38A13 13 0 1 0 73 38A13 13 0 1 0 47 38Z"},{"t":"f","d":"M17 40A11 11 0 1 0 39 40A11 11 0 1 0 17 40Z"},{"t":"f","d":"M43 52A13 13 0 1 0 69 52A13 13 0 1 0 43 52Z"},{"t":"f","d":"M24 72A6 6 0 1 0 36 72A6 6 0 1 0 24 72Z"},{"t":"f","d":"M16 84A4 4 0 1 0 24 84A4 4 0 1 0 16 84Z"}]},"vedi":{"nome":"Vedi…","col":"#5CB1D6","el":[{"t":"f","d":"M10 50C26 26 74 26 90 50C74 74 26 74 10 50Z"},{"t":"f","d":"M36 50A14 14 0 1 0 64 50A14 14 0 1 0 36 50Z","c":"bg"},{"t":"f","d":"M44 50A6 6 0 1 0 56 50A6 6 0 1 0 44 50Z"}]},"suona":{"nome":"Suona","col":"#CF63CF","el":[{"t":"s","d":"M14 38H32L54 20V80L32 62H14Z","w":8},{"t":"s","d":"M68 36A20 20 0 0 1 68 64M80 24A38 38 0 0 1 80 76","w":8}]},"ricorda":{"nome":"Ricorda un numero","col":"#FF8C1A","el":[{"t":"s","d":"M24 24H76A10 10 0 0 1 86 34V68A10 10 0 0 1 76 78H24A10 10 0 0 1 14 68V34A10 10 0 0 1 24 24Z","w":8},{"t":"s","d":"M38 51H62M50 39V63","w":8}]},"azione":{"nome":"Prendi, posa, scava…","col":"#0FBD8C","el":[{"t":"f","d":"M34 52H66A4 4 0 0 1 70 56V74A4 4 0 0 1 66 78H34A4 4 0 0 1 30 74V56A4 4 0 0 1 34 52Z"},{"t":"f","d":"M50 16L72 40H58V52H42V40H28Z"}]},"prendi":{"nome":"Prendi","col":"#0FBD8C","el":[{"t":"f","d":"M30 52H70V82H30Z","c":"#e0563c"},{"t":"s","d":"M30 52H70V82H30ZM30 67H70M50 52V67","w":5},{"t":"s","d":"M50 42V12M36 26L50 12L64 26","w":10}]},"posa":{"nome":"Posa","col":"#0FBD8C","el":[{"t":"s","d":"M50 10V40M36 26L50 40L64 26","w":10},{"t":"f","d":"M30 52H70V82H30Z","c":"#e0563c"},{"t":"s","d":"M30 52H70V82H30ZM30 67H70M50 52V67","w":5},{"t":"s","d":"M16 92H84","w":8}]}};
+const BLOCCHI={dati:BLOCCHI_DATI,colore(t){return BLOCCHI_DATI[t].col;},
+ simbolo(g,t,x,y,w){const D=BLOCCHI_DATI[t];g.save();g.translate(x,y);g.scale(w/100,w/100);
+  if(D.rot){g.translate(50,50);g.rotate(D.rot*Math.PI/180);g.translate(-50,-50);}
+  g.lineCap='round';g.lineJoin='round';
+  for(const e of D.el){const p=new Path2D(e.d);g.globalAlpha=e.o||1;
+   if(e.t==='f'){g.fillStyle=e.c==='bg'?D.col:(e.c||'#fff');g.fill(p);}
+   else{g.lineWidth=e.w;g.strokeStyle=e.c||'#fff';g.stroke(p);}}
+  g.restore();},
+ carta(g,t,x,y,w){g.save();g.fillStyle=BLOCCHI_DATI[t].col;g.strokeStyle='#fff';g.lineWidth=4;g.beginPath();g.roundRect(x,y,w,w,14);g.fill();g.stroke();g.restore();BLOCCHI.simbolo(g,t,x,y,w);},
+ svg(t,col,cls){const D=BLOCCHI_DATI[t];let s='';for(const e of D.el){const c=e.c==='bg'?D.col:(e.c||col||'#fff');const o=e.o?' opacity="'+e.o+'"':'';
+  s+=e.t==='f'?'<path d="'+e.d+'" fill="'+c+'"'+o+'/>':'<path d="'+e.d+'" fill="none" stroke="'+c+'" stroke-width="'+e.w+'" stroke-linecap="round" stroke-linejoin="round"'+o+'/>';}
+  return '<svg class="'+(cls||'')+'" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><g'+(D.rot?' transform="rotate('+D.rot+' 50 50)"':'')+'>'+s+'</g></svg>';}};
+/* BLOCCHI_STANDARD_FINE */
+/*account*//* Account unico Giochi Computer Junior (Valerio 8/12/2026): ogni gioco salva i suoi avanzamenti col nome del bambino attivo.
    Strada A: salvataggio sul computer (localStorage, stessa origine valerioquatrano.github.io). Nessun database, nessuna email.
    Questo pezzo va IN CIMA a ogni gioco (inline, prima degli altri script): il gioco continua a chiamare localStorage come prima. */
 (function(){
@@ -267,7 +283,7 @@ function disegnaRAM(att){const x=450,y=60,w=300,h=170;cornice('ram',x,y,w,h);rr(
   for(let i=0;i<14;i++)rr(14+i*20,h-10,12,14,2,'#f0c74a');
   rr(14,12,w-28,26,8,'#0e5a37');cerchio(30,25,6,'#ffd966');cerchio(50,25,6,'#7dffb0');
   for(let i=0;i<4;i++){const sx=18+i*70;rr(sx,52,62,76,10,'#0e5a37','#063a22',3);
-    const p=pc.ram[i];pc.rp=pc.rp||[];pc.rt=pc.rt||[];if(pc.rp[i]!==p){pc.rp[i]=p;pc.rt[i]=performance.now();}if(p!==undefined&&p!==null)pacco(sx+31,90,p,Math.max(.01,easeOutBack(Math.min(1,(performance.now()-pc.rt[i])/260))));}
+    const p=pc.ram[i];pc.rp=pc.rp||[];pc.rt=pc.rt||[];if(pc.rp[i]!==p){pc.rp[i]=p;pc.rt[i]=performance.now();}if(p!==undefined&&p!==null)pacco(sx+31,90,p,Math.max(.01,easeOutBack(Math.min(1,(performance.now()-pc.rt[i])/260))*(i===0?1-(pc.svu||0)*.97:1)));}   // pc.svu: il numero si rimpicciolisce e sparisce allo spegnimento (utente 9/12/2026)
   g.restore();raggi('ram',x+w/2,y+h/2);
   clicca(x,y,w,h,'ram');if(att)luce(x,y,w,h,16);}
 const CPU={x:480,y:466,w:240,h:196};
@@ -351,7 +367,7 @@ function aggParti(dt){for(const p of parti){p.t+=dt;p.x+=p.vx;p.y+=p.vy;p.vy+=p.
 function disegnaParti(soloFumo){for(const p of parti){if(soloFumo===true&&!p.tondo)continue;if(soloFumo===false&&p.tondo)continue;g.save();g.globalAlpha=Math.max(0,1-p.t/p.v)*Math.min(1,p.t/.18);g.translate(p.x,p.y);g.rotate(p.r);if(p.tondo){cerchio(0,0,12+p.t*20,p.c);}else{g.fillStyle=p.c;g.fillRect(-11,-6,22,12);}g.restore();}}
 const aq={on:0,grido:0,t:0};   // la festa dei pezzi del computer: chip e robottini che esultano (al posto dell'aquila: non c'entrava col computer)
 function chipFesta(x,y,salto,i){g.save();g.translate(x,y-salto);const br=Math.sin(tempo*12+i*1.7);
-  g.strokeStyle='#8a8f9a';g.lineWidth=5;g.lineCap='round';for(let k=-2;k<=2;k++){g.beginPath();g.moveTo(k*14,-26);g.lineTo(k*14,-38);g.moveTo(k*14,26);g.lineTo(k*14,38);g.stroke();}  // piedini del chip
+  g.strokeStyle='#8a8f9a';g.lineWidth=5;g.lineCap='round';for(let k=-2;k<=2;k++){g.beginPath();g.moveTo(k*14,-26);g.lineTo(k*14,-38);g.moveTo(k*14,26);g.lineTo(k*14,38);g.stroke();}  // zampette del chip
   rr(-38,-30,76,60,12,'#2b3140',SCU,4);rr(-30,-22,60,44,8,'#394258');
   cerchio(-12,-4,9,'#fff',SCU,3);cerchio(12,-4,9,'#fff',SCU,3);cerchio(-10,-5,4,SCU);cerchio(14,-5,4,SCU);
   g.lineWidth=4;g.strokeStyle=GIA;g.beginPath();g.arc(0,8,9,.15,Math.PI-.15);g.stroke();              // bocca che ride
@@ -422,7 +438,12 @@ const SPIEGA={
  2:[{t:'La CPU ha letto i numeri dalla RAM.',luci:['ram','cpu'],a:'ramCpu'},{t:'La CPU ha fatto il conto.',luci:['cpu'],a:'cpuCalcola'},{t:'Il risultato è tornato nella RAM e poi sul monitor.',luci:['cpu','ram','mon'],a:'cpuRam'}],
  3:[{t:'L\'hard disk ha tenuto una copia del numero.',luci:['dsk'],a:'ramDsk'},{t:'Spento il computer, la RAM si è svuotata.',luci:['ram'],vuota:1},{t:'L\'hard disk ha mandato una copia alla RAM.',luci:['dsk','ram'],a:'dskRam'}]};
 let evid=[];
-function disegnaEvid(){if(!evid.length)return;const p=.5+.5*Math.sin(tempo*3);   // anello blu fermo: si guarda, non si clicca (il giallo che pulsa è solo per ciò che si clicca)
+function disegnaEvid(){if(pc.frRam){const r=RECT.ram,p=.5+.5*Math.sin(tempo*6);   // freccia fucsia sulla RAM mentre si svuota
+  g.save();g.shadowColor='#FD42D2';g.shadowBlur=16+14*p;rr(r.x-6,r.y-6,r.w+12,r.h+12,18,null,'#FD42D2',7);g.restore();
+  const cx=r.x+r.w/2,tip=r.y+r.h+10+(6+8*Math.abs(Math.sin(tempo*6)));
+  g.save();g.beginPath();g.moveTo(cx,tip);g.lineTo(cx+22,tip+28);g.lineTo(cx+9,tip+28);g.lineTo(cx+9,tip+72);g.lineTo(cx-9,tip+72);g.lineTo(cx-9,tip+28);g.lineTo(cx-22,tip+28);g.closePath();
+  g.lineJoin='round';g.lineWidth=5;g.strokeStyle='#fff';g.stroke();g.fillStyle='#FD42D2';g.fill();g.restore();}
+  if(!evid.length)return;const p=.5+.5*Math.sin(tempo*3);   // anello blu fermo: si guarda, non si clicca (il giallo che pulsa è solo per ciò che si clicca)
   for(const r of evid){g.save();g.shadowColor=BLU;g.shadowBlur=14+10*p;rr(r.x-6,r.y-6,r.w+12,r.h+12,18,null,BLU,7);g.restore();}}
 // a ogni frase di spiegazione si vede il dato che viaggia sul BUS (la RAM tiene l'originale e ne manda una copia)
 async function animSpiega(a,ramV){marca('spiegaAnim');const v=ramV[0]||'7';
@@ -455,7 +476,7 @@ function disegnaProssimo(){if(!fineLivello)return;const ult=liv>=NLIV-1;const cx
   luce(cx-r,cy-r,2*r,2*r,r);}
 
 // ---------- livelli 1-4: i pezzi ----------
-function ripristinaPC(){pc.ram=[];pc.mon=null;pc.dsk=null;pc.acceso=true;pc.cpuGira=0;pc.cpuRis=null;pc.cpuRisS=1;pc.cpuPacco=null;pc.cpuOn=false;pc.dskPacco=null;pc.cassetto=0;pc.monOps=0;pc.banana=null;pc.volo=null;pc.disegno=false;pc.premuto=null;pc.zoom=0;pc.attKb=false;pc.tl=0;taci(true);pc.attRam=pc.attSalva=pc.attPower=pc.attApri=false;}
+function ripristinaPC(){pc.svu=0;pc.frRam=false;pc.ram=[];pc.mon=null;pc.dsk=null;pc.acceso=true;pc.cpuGira=0;pc.cpuRis=null;pc.cpuRisS=1;pc.cpuPacco=null;pc.cpuOn=false;pc.dskPacco=null;pc.cassetto=0;pc.monOps=0;pc.banana=null;pc.volo=null;pc.disegno=false;pc.premuto=null;pc.zoom=0;pc.attKb=false;pc.tl=0;taci(true);pc.attRam=pc.attSalva=pc.attPower=pc.attApri=false;}
 async function tastoPremuto(v){taci();pc.premuto=v;S.tasto();await Wt(180);pc.premuto=null;marca('zoomChiudi');await tw(pc,{zoom:0},760);pc.zoom=0;}
 async function aspettaTasto(){pc.attKb=true;await prossimoClic(h=>h.k==='kb');pc.attKb=false;S.clic();ammetti=true;marca('zoomApri');await tw(pc,{zoom:1},650,easeOutBack);const h=await prossimoClic(h=>h.k==='tasto');return h.v;}
 function preparaClic(k){pc.attRam=k==='ram';pc.attSalva=k==='salva';pc.attPower=k==='power';pc.attApri=k==='disco';}
@@ -518,7 +539,7 @@ async function livello4(){
   marca('discoSalva');S.ronzio();await tw(pc,{cassetto:1},380,easeOutBack);await scorri(R_RAM_DSK(0),'8');      // una copia viaggia sul BUS fino al disco, la RAM tiene l'originale
   pc.dskPacco={v:'8'};await Wt(300);
   await tw(pc,{cassetto:0},400,easeInBack);pc.dskPacco=null;pc.dsk='8';S.ding();await Wt(500);
-  await aspettaClic('power');S.clic();biglietto[1].fatto=true;pc.acceso=false;pc.mon=null;pc.ram=[];S.pop();di(FRASI.ram[2]);await Wt(2800);await fineVoce();
+  await aspettaClic('power');S.clic();biglietto[1].fatto=true;pc.acceso=false;pc.mon=null;pc.svu=0;pc.frRam=true;S.pop();di(FRASI.ram[2]);await Wt(700);await tw(pc,{svu:1},1500,easeInBack);pc.ram=[];pc.svu=0;await Wt(1000);pc.frRam=false;await fineVoce();
   taci();await aspettaClic('power');S.clic();taci();biglietto[2].fatto=true;pc.acceso=true;S.bip();sfx('burp',.85);scintilleClic(600,160);await Wt(1200);
   await aspettaClic('disco');S.clic();biglietto[3].fatto=true;
   marca('discoRestituisce');S.ronzio();await tw(pc,{cassetto:1},380,easeOutBack);pc.dskPacco={v:'8'};await Wt(350);      // il cassetto si apre: una copia parte verso la RAM, l'hard disk tiene l'originale
@@ -538,32 +559,32 @@ const ROUNDS=[
   [{n:5,start:0,dir:1,flags:[3],pal:[PASSO],sol:[PASSO,PASSO,PASSO],mk:()=>[sl(),sl(),sl()],
      frase:'Il programma sta nella RAM del computer. La CPU del computer legge un blocco alla volta!'}],
   [{n:5,start:0,dir:1,flags:[4],gate:{c:2,open:3},pal:[PASSO,ATT],sol:[PASSO,ATT,PASSO,PASSO,PASSO],mk:()=>[sl(),sl(),sl(),sl(),sl()],
-     frase:'Il cancello è chiuso e non posso passare! Il blocco con la clessidra mi fa aspettare, così il cancello si apre.'},
+     frase:'Il cancello è chiuso e non posso passare! Il blocco con il cronometro mi fa aspettare, così il cancello si apre.'},
    {n:5,start:3,dir:1,flags:[1],pal:[PASSO,RUOTA,ATT],sol:[RUOTA,PASSO,PASSO],mk:()=>[sl(),sl(),sl()],
      frase:'La bandiera è dietro di me! La CPU del computer mi fa girare di mezzo giro.'}],
   [{n:6,start:0,dir:1,flags:[5],pal:[PASSO,RUOTA,ATT],sol:[PASSO],mk:()=>[box('ripeti',[sl()],5)],
-     frase:'Il blocco ripeti ripete cinque volte quello che c\'è dentro. Dentro mettiamo un passo, così BIT fa cinque passi!',ord:'Metti dentro il blocco ripeti: i piedini.'}],
+     frase:'Il blocco ripeti ripete cinque volte quello che c\'è dentro. Dentro mettiamo un passo, così BIT fa cinque passi!',ord:'Metti dentro il blocco ripeti: la freccia.'}],
   [{n:4,start:1,dir:1,flags:[0,3],rimbalza:true,pal:[PASSO,RUOTA,ATT],sol:[PASSO],mk:()=>[box('sempre',[sl()])],
-     frase:'Il blocco per sempre ripete quello che c\'è dentro senza mai fermarsi. Dentro mettiamo un passo: BIT va avanti e indietro fino alle due bandiere!',ord:'Metti dentro il blocco per sempre: i piedini.'}],
+     frase:'Il blocco per sempre ripete quello che c\'è dentro senza mai fermarsi. Dentro mettiamo un passo: BIT va avanti e indietro fino alle due bandiere!',ord:'Metti dentro il blocco per sempre: la freccia.'}],
   [{n:5,start:1,dir:1,flags:[0],pal:[PASSO,RUOTA,ATT],sol:[RUOTA,PASSO],mk:()=>[box('sempre',[se(sl(),sl())])],
-     frase:'Se c\'è il muro, la CPU del computer mi fa girare. Altrimenti faccio un passo!',ord:'Nel posto del muro metti la freccia che gira, nell\'altro posto i piedini.'}],
+     frase:'Se c\'è il muro, la CPU del computer mi fa girare. Altrimenti faccio un passo!',ord:'Nel posto del muro metti la curva a U, nell\'altro posto la freccia.'}],
   [{n:4,start:0,dir:1,amico:3,pal:[PASSO,DIRE,PENSA,RUOTA],sol:[PASSO,PASSO,DIRE],mk:()=>[sl(),sl(),sl()],
      frase:'Il robottino amico dorme! Se la CPU del computer mi fa dire qualcosa, si sveglia. Se penso soltanto, non mi sente.'}],
 ];
 // prima si ORDINA cosa mettere, poi, a round riuscito, si SPIEGA cosa è successo; dopo 2 errori l'ordine si ripete (utente 9/12/2026:
 // «se non capisce devi dirgli tu come fare… avanza, avanza, aspetta e poi avanza… prima gli ordini e poi gli spieghi che cosa è successo»)
-const NOMEB={[PASSO]:'i piedini',[RUOTA]:'la freccia che gira',[ATT]:'la clessidra',[DIRE]:'il fumetto',[PENSA]:'la nuvoletta'};
+const NOMEB={[PASSO]:'la freccia',[RUOTA]:'la curva a U',[ATT]:'il cronometro',[DIRE]:'il fumetto',[PENSA]:'la nuvoletta'};
 const ordineDi=c=>c.ord||'Metti nella RAM'+(c.sol.length>1?', uno dopo l\'altro':'')+': '+c.sol.map(t=>NOMEB[t]).join(', ')+'.';
 const aiutoDi=c=>'Ti aiuto io! '+ordineDi(c);
 const SPR=[   // una spiegazione per ogni round, voce della narratrice; liv-4 = quale gruppo di round
  ['Hai messo tre passi. La CPU del computer ha letto un blocco alla volta, nell\'ordine, e BIT ha camminato fino alla bandiera.'],
- ['Il cancello era chiuso. Il blocco con la clessidra ha fatto aspettare BIT: intanto il cancello si è aperto e BIT è passato.','La bandiera era dietro BIT. Il blocco con la freccia che gira lo ha fatto voltare, poi BIT ha camminato fino alla bandiera.'],
+ ['Il cancello era chiuso. Il blocco con il cronometro ha fatto aspettare BIT: intanto il cancello si è aperto e BIT è passato.','La bandiera era dietro BIT. Il blocco con la curva a U lo ha fatto voltare, poi BIT ha camminato fino alla bandiera.'],
  ['Il blocco ripeti ha ripetuto il passo cinque volte. La CPU del computer lo ha letto cinque volte, e noi lo abbiamo messo una volta sola.'],
  ['Il blocco per sempre ripete i suoi blocchi senza fermarsi. BIT va avanti e indietro finché ha preso le due bandiere.'],
  ['Il blocco se controlla davanti a BIT. Se c\'è il muro, BIT gira. Altrimenti fa un passo. La CPU del computer decide ogni volta.'],
  ['Il robottino amico ha sentito il fumetto e si è svegliato. Pensare soltanto non basta: per svegliarlo bisogna dire.']];
 // ogni blocco nuovo, la prima volta che compare, viene indicato (luce + freccia) e spiegato: «Questo blocco… fa…» (utente 9/12/2026: «non si intuisce da solo»)
-const SPIEGAB={[PASSO]:'Questo blocco, i piedini, fa fare un passo a BIT.',[ATT]:'Questo blocco, la clessidra, fa aspettare BIT per un momento.',[RUOTA]:'Questo blocco, la freccia che gira, fa voltare BIT dall\'altra parte.',[DIRE]:'Questo blocco, il fumetto, fa dire una cosa a BIT, così il robottino amico la sente.',[PENSA]:'Questo blocco, la nuvoletta, fa pensare BIT, ma nessuno lo sente.',
+const SPIEGAB={[PASSO]:'Questo blocco, la freccia, fa fare un passo a BIT.',[ATT]:'Questo blocco, il cronometro, fa aspettare BIT per un momento.',[RUOTA]:'Questo blocco, la curva a U, fa voltare BIT e lo fa tornare indietro.',[DIRE]:'Questo blocco, il fumetto, fa dire una cosa a BIT, così il robottino amico la sente.',[PENSA]:'Questo blocco, la nuvoletta, fa pensare BIT, ma nessuno lo sente.',
  ripeti:'Questo blocco, ripeti, ripete cinque volte tutto quello che c\'è dentro.',sempre:'Questo blocco, per sempre, ripete tutto quello che c\'è dentro, senza mai fermarsi.',se:'Questo blocco, se, guarda davanti a BIT. Se c\'è il muro fa la prima cosa, altrimenti fa la seconda.'};
 const introdotti=new Set();
 function testeDi(nodi,out=[]){for(const n of nodi){if(n.k==='box'&&n.head!=='muro'&&n.head!=='altr'){out.push(n.head);testeDi(n.kids,out);}else if(n.k==='se')out.push('se');}return out;}
@@ -594,29 +615,20 @@ function disegnaNodo(n,x,y){const m=misura(n);
     if(!PR.esegue)clicca(x,y,88,88,'slot',n.id);
     if(!PR.esegue&&PR.hintOn&&hintSlot()===n.id&&n.card)luce(x,y,88,88,12);
     return m;}
-  if(n.k==='box'){const col=n.head==='muro'?'#c9744a':n.head==='altr'?'#7aa7ff':ARA;
+  if(n.k==='box'){const col='#FFAB19';   // famiglia Controllo = arancione per tutti i blocchi (blocchi-standard.md)
     rr(x,y,m.w,m.h,14,'rgba(255,255,255,.14)',col,6);rr(x,y,m.w,64,14,col);
-    if(n.head==='ripeti'){giri(x+24,y+32,12);for(let i=0;i<n.n;i++)cerchio(x+52+i*13,y+32,5,'#fff');}
-    else if(n.head==='sempre')infinito(x+m.w/2,y+32);
-    else if(n.head==='muro'){g.save();g.translate(x+m.w/2,y+32);g.scale(1.5,1.5);muro(0,0);g.restore();}
-    else{g.save();g.translate(x+m.w/2,y+32);g.scale(1.5,1.5);muro(0,0);g.restore();g.lineWidth=8;g.strokeStyle=ROS;g.lineCap='round';g.beginPath();g.moveTo(x+m.w/2-38,y+56);g.lineTo(x+m.w/2+38,y+8);g.stroke();}
+    if(n.head==='ripeti')BLOCCHI.simbolo(g,'ripeti',x+m.w/2-31,y+1,62);
+    else if(n.head==='sempre')BLOCCHI.simbolo(g,'sempre',x+m.w/2-31,y+1,62);
+    else if(n.head==='muro'){BLOCCHI.simbolo(g,'se',x+m.w/2-52,y+1,62);g.save();g.translate(x+m.w/2+34,y+32);g.scale(.9,.9);muro(0,0);g.restore();}   // «se» = forchetta standard (blocchi-standard.md) + piccolo muro: se c'è il muro
+    else BLOCCHI.simbolo(g,'se',x+m.w/2-31,y+1,62);   // «altrimenti» = solo la forchetta
     if(PR.indica&&PR.indica===n.head){luce(x,y,m.w,m.h,14);freccia(x,y,m.w,m.h);}   // blocco nuovo che contiene altri blocchi: indicato mentre lo si spiega
     let cx=x+10;for(const c of n.kids){const mm=disegnaNodo(c,cx,y+72);cx+=mm.w+10;}return m;}
   if(n.k==='se'){if(PR.indica==='se'){luce(x,y,m.w,m.h,14);freccia(x,y,m.w,m.h);}const a=misura(n.a);disegnaNodo(n.a,x,y+7);disegnaNodo(n.b,x+a.w+30,y+7);
     g.lineWidth=5;g.strokeStyle='rgba(255,255,255,.7)';g.beginPath();g.moveTo(x+a.w+4,y+m.h/2);g.lineTo(x+a.w+26,y+m.h/2);g.stroke();return m;}
   return m;}
-function giri(cx,cy,r){g.lineWidth=5;g.strokeStyle='#fff';g.lineCap='round';g.beginPath();g.arc(cx,cy,r,.4,Math.PI*1.7);g.stroke();g.beginPath();g.moveTo(cx+r-2,cy-9);g.lineTo(cx+r+2,cy+2);g.lineTo(cx+r-10,cy+1);g.stroke();}
-function infinito(cx,cy){g.lineWidth=6;g.strokeStyle='#fff';g.beginPath();g.moveTo(cx,cy);g.bezierCurveTo(cx+10,cy-18,cx+34,cy-18,cx+34,cy);g.bezierCurveTo(cx+34,cy+18,cx+10,cy+18,cx,cy);g.bezierCurveTo(cx-10,cy-18,cx-34,cy-18,cx-34,cy);g.bezierCurveTo(cx-34,cy+18,cx-10,cy+18,cx,cy);g.stroke();}
 function muro(cx,cy){g.save();g.translate(cx,cy);for(let r=0;r<3;r++)for(let c=0;c<3;c++){g.fillStyle='#fff';g.fillRect(-27+c*18+(r%2?-9:0),-18+r*13,16,11);}g.restore();}
-function carta(tipo,x,y,w){const col=tipo===PASSO||tipo===RUOTA?'#4C97FF':tipo===ATT?'#FFAB19':tipo===PENSA?'#1aa59a':'#9966FF';
-  rr(x,y+5,w,w,14,'rgba(0,0,0,.28)');rr(x,y,w,w,14,col,'#fff',4);g.save();g.translate(x+w/2,y+w/2);g.scale(w/100,w/100);g.lineCap='round';g.lineJoin='round';
-  if(tipo===PASSO){for(const [ox,oy] of[[-12,10],[8,-8]]){g.fillStyle='#fff';g.beginPath();g.ellipse(ox,oy+6,9,13,.2,0,7);g.fill();g.beginPath();g.ellipse(ox+2,oy-12,7,8,.2,0,7);g.fill();}
-    g.beginPath();g.moveTo(20,-30);g.lineTo(34,-20);g.lineTo(20,-10);g.lineWidth=6;g.strokeStyle='#fff';g.stroke();}
-  else if(tipo===RUOTA){g.lineWidth=8;g.strokeStyle='#fff';g.beginPath();g.arc(0,0,22,Math.PI*.9,Math.PI*2.1);g.stroke();g.beginPath();g.moveTo(24,-12);g.lineTo(24,4);g.lineTo(10,-2);g.closePath();g.fillStyle='#fff';g.fill();}
-  else if(tipo===ATT){g.fillStyle='#fff';g.fillRect(-24,-34,48,7);g.fillRect(-24,27,48,7);g.beginPath();g.moveTo(-18,-26);g.lineTo(18,-26);g.lineTo(2,0);g.lineTo(18,26);g.lineTo(-18,26);g.lineTo(-2,0);g.closePath();g.fill();g.fillStyle='#e07b00';g.beginPath();g.moveTo(-14,26);g.lineTo(14,26);g.lineTo(0,8);g.closePath();g.fill();g.fillRect(-1.5,-4,3,14);g.fillStyle='#FFAB19';g.beginPath();g.moveTo(-12,-24);g.lineTo(12,-24);g.lineTo(0,-10);g.closePath();g.fill();cerchio(26,-26,15,'#fff','#e07b00',3);txt('1',26,-25,22,'#e07b00');}
-  else if(tipo===DIRE){g.fillStyle='#fff';g.beginPath();g.roundRect(-28,-26,56,38,14);g.fill();g.beginPath();g.moveTo(-10,10);g.lineTo(-18,26);g.lineTo(4,10);g.fill();for(let i=0;i<3;i++)cerchio(-14+i*14,-8,4,VIO);}
-  else if(tipo===PENSA){for(const [ox,oy,r] of[[-4,-8,16],[12,-14,12],[-18,-12,11],[8,-2,12]])cerchio(ox,oy,r,'#fff');cerchio(-14,18,6,'#fff');cerchio(-24,28,4,'#fff');}
-  g.restore();}
+const TIPO_B={[PASSO]:'avanti',[RUOTA]:'gira',[ATT]:'aspetta',[DIRE]:'parla',[PENSA]:'pensa'};   // simboli standard (blocchi-standard.md)
+function carta(tipo,x,y,w){rr(x,y+5,w,w,14,'rgba(0,0,0,.28)');BLOCCHI.carta(g,TIPO_B[tipo],x,y,w);}
 function layoutProg(maxW){let x=0,y=0,rowH=0;const out=[];for(const n of PR.prog){const m=misura(n);if(x+m.w>maxW&&x>0){x=0;y+=rowH+16;rowH=0;}out.push({n,x,y});x+=m.w+16;rowH=Math.max(rowH,m.h);}return {out,H:y+rowH};}
 function disegnaPannelloProg(){slotRects={};rr(PNL.x,PNL.y,PNL.w,PNL.h,20,'#17824f','#0e4f30',6);rr(PNL.x+14,PNL.y+10,PNL.w-28,24,8,'#0e5a37');cerchio(PNL.x+34,PNL.y+22,6,'#ffd966');cerchio(PNL.x+54,PNL.y+22,6,'#7dffb0');etichetta('RAM',PNL.x+PNL.w-70,PNL.y+22,'ram');
   for(let i=0;i<26;i++)rr(PNL.x+16+i*27,PNL.y+PNL.h-8,14,16,2,'#f0c74a');
