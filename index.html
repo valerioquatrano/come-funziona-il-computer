@@ -563,10 +563,12 @@ const SPR=[   // una spiegazione per ogni round, voce della narratrice; liv-4 = 
  ['Il blocco se controlla davanti a BIT. Se c\'è il muro, BIT gira. Altrimenti fa un passo. La CPU del computer decide ogni volta.'],
  ['Il robottino amico ha sentito il fumetto e si è svegliato. Pensare soltanto non basta: per svegliarlo bisogna dire.']];
 // ogni blocco nuovo, la prima volta che compare, viene indicato (luce + freccia) e spiegato: «Questo blocco… fa…» (utente 9/12/2026: «non si intuisce da solo»)
-const SPIEGAB={[PASSO]:'Questo blocco, i piedini, fa fare un passo a BIT.',[ATT]:'Questo blocco, la clessidra, fa aspettare BIT per un momento.',[RUOTA]:'Questo blocco, la freccia che gira, fa voltare BIT dall\'altra parte.',[DIRE]:'Questo blocco, il fumetto, fa dire una cosa a BIT, così il robottino amico la sente.',[PENSA]:'Questo blocco, la nuvoletta, fa pensare BIT, ma nessuno lo sente.'};
+const SPIEGAB={[PASSO]:'Questo blocco, i piedini, fa fare un passo a BIT.',[ATT]:'Questo blocco, la clessidra, fa aspettare BIT per un momento.',[RUOTA]:'Questo blocco, la freccia che gira, fa voltare BIT dall\'altra parte.',[DIRE]:'Questo blocco, il fumetto, fa dire una cosa a BIT, così il robottino amico la sente.',[PENSA]:'Questo blocco, la nuvoletta, fa pensare BIT, ma nessuno lo sente.',
+ ripeti:'Questo blocco, ripeti, ripete cinque volte tutto quello che c\'è dentro.',sempre:'Questo blocco, per sempre, ripete tutto quello che c\'è dentro, senza mai fermarsi.',se:'Questo blocco, se, guarda davanti a BIT. Se c\'è il muro fa la prima cosa, altrimenti fa la seconda.'};
 const introdotti=new Set();
+function testeDi(nodi,out=[]){for(const n of nodi){if(n.k==='box'&&n.head!=='muro'&&n.head!=='altr'){out.push(n.head);testeDi(n.kids,out);}else if(n.k==='se')out.push('se');}return out;}
 async function annuncia(){const c=cfgR();
-  for(const t of c.pal){if(introdotti.has(t))continue;introdotti.add(t);narra=true;PR.indica=t;di(SPIEGAB[t]);await Wt(1200);await fineVoce();await Wt(600);PR.indica=null;narra=false;}
+  for(const t of [...testeDi(PR.prog),...c.pal]){if(introdotti.has(t))continue;introdotti.add(t);narra=true;PR.indica=t;di(SPIEGAB[t]);await Wt(1200);await fineVoce();await Wt(600);PR.indica=null;narra=false;}
   PR.indica=null;di(c.frase);di(ordineDi(c));ultimoClic=performance.now();}
 const PR={r:0,rounds:null,prog:null,esegue:false,cur:null,cell:0,dir:1,fallimenti:0,bandiere:new Set(),gatoSveglio:false,svS:1,fumetto:null,cancello:0,tick:0,hintOn:false};
 let slotRects={};
@@ -598,8 +600,9 @@ function disegnaNodo(n,x,y){const m=misura(n);
     else if(n.head==='sempre')infinito(x+m.w/2,y+32);
     else if(n.head==='muro'){g.save();g.translate(x+m.w/2,y+32);g.scale(1.5,1.5);muro(0,0);g.restore();}
     else{g.save();g.translate(x+m.w/2,y+32);g.scale(1.5,1.5);muro(0,0);g.restore();g.lineWidth=8;g.strokeStyle=ROS;g.lineCap='round';g.beginPath();g.moveTo(x+m.w/2-38,y+56);g.lineTo(x+m.w/2+38,y+8);g.stroke();}
+    if(PR.indica&&PR.indica===n.head){luce(x,y,m.w,m.h,14);freccia(x,y,m.w,m.h);}   // blocco nuovo che contiene altri blocchi: indicato mentre lo si spiega
     let cx=x+10;for(const c of n.kids){const mm=disegnaNodo(c,cx,y+72);cx+=mm.w+10;}return m;}
-  if(n.k==='se'){const a=misura(n.a);disegnaNodo(n.a,x,y+7);disegnaNodo(n.b,x+a.w+30,y+7);
+  if(n.k==='se'){if(PR.indica==='se'){luce(x,y,m.w,m.h,14);freccia(x,y,m.w,m.h);}const a=misura(n.a);disegnaNodo(n.a,x,y+7);disegnaNodo(n.b,x+a.w+30,y+7);
     g.lineWidth=5;g.strokeStyle='rgba(255,255,255,.7)';g.beginPath();g.moveTo(x+a.w+4,y+m.h/2);g.lineTo(x+a.w+26,y+m.h/2);g.stroke();return m;}
   return m;}
 function giri(cx,cy,r){g.lineWidth=5;g.strokeStyle='#fff';g.lineCap='round';g.beginPath();g.arc(cx,cy,r,.4,Math.PI*1.7);g.stroke();g.beginPath();g.moveTo(cx+r-2,cy-9);g.lineTo(cx+r+2,cy+2);g.lineTo(cx+r-10,cy+1);g.stroke();}
