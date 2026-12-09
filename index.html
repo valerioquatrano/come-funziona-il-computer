@@ -730,7 +730,7 @@ function clicSlot(id){if(PR.esegue)return;const s=slotsDi(PR.prog).find(x=>x.id=
 async function livelloProg(n){PR.rounds=ROUNDS[n-4];PR.r=0;caricaRound();await Wt(200);await annuncia();}
 
 // ---------- caricamento livello e ciclo di gioco ----------
-function carica(n){gen++;pre=null;ammetti=false;tweens.length=0;attesa=null;liv=n;fineLivello=false;biglietto=[];parti=[];aq.on=0;pc.nuovo={};taci(true);
+function carica(n){intro=null;rb.s=1;gen++;pre=null;ammetti=false;tweens.length=0;attesa=null;liv=n;fineLivello=false;biglietto=[];parti=[];aq.on=0;pc.nuovo={};taci(true);
   rb.faccia='ok';rb.rot=0;rb.salto=0;rb.stelle=0;rb.pacco=null;rb.occhiali=0;rb.s=1;rb.dir=1;rb.mano=0;rb.sq=0;rb.mov=false;fermaSuoni();ripristinaPC();speechCancel();
   ultimoClic=performance.now();
   if(n<4)guarda([livello1,livello2,livello3,livello4][n]);else guarda(()=>livelloProg(n));}
@@ -740,13 +740,13 @@ function pos(e){const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*
 function primoNonFatto(){for(let i=0;i<NLIV;i++)if(!fatti.includes(i))return i;return 0;}
 cv.addEventListener('pointerdown',e=>{const {x,y}=pos(e);audio();if(AC&&AC.state==='suspended')AC.resume();scintilleClic(x,y);sfx('bip',.6);
   for(let i=hit.length-1;i>=0;i--){const h=hit[i];if(h.k==='volume'&&x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h){cambiaVol();return;}}   // il volume si tocca sempre, anche prima di giocare
-  if(inizio){inizio=false;ultimoClic=performance.now();carica(primoNonFatto());return;}
+  if(inizio){inizio=false;ultimoClic=performance.now();if(!fatti.length)guarda(introduzione);else carica(primoNonFatto());return;}
   for(let i=hit.length-1;i>=0;i--){const h=hit[i];if(x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h){ultimoClic=performance.now();clic(h);return;}}});
 cv.addEventListener('pointermove',e=>{const {x,y}=pos(e);let su=inizio;for(const h of hit)if(x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h){su=true;}cv.style.cursor=su?'pointer':'default';});
 function cambiaVol(){VOLG=VOLG===1?.5:VOLG===.5?0:1;try{localStorage.setItem('computer-vol',String(VOLG));}catch(e){}
   if(VOLG===0){fermaVoce();fermaSuoni();}else if(_voce)_voce.volume=VOLG;}
-function disegnaVolume(){const cx=58,cy=70,r=34;   // altoparlante bianco su blu scuro (mai giallo): 2 onde = forte, 1 = piano, croce rossa = muto
-  g.save();cerchio(cx,cy,r,'#1f4378','#fff',5);g.translate(cx,cy);g.fillStyle='#fff';g.strokeStyle='#fff';g.lineWidth=4;g.lineCap='round';
+function disegnaVolume(){const cx=104,cy=32,r=24;   // altoparlante bianco su blu scuro (mai giallo): 2 onde = forte, 1 = piano, croce rossa = muto
+  g.save();cerchio(cx,cy,r,'#1f4378','#fff',4);g.translate(cx,cy);g.scale(.7,.7);g.fillStyle='#fff';g.strokeStyle='#fff';g.lineWidth=4;g.lineCap='round';
   g.beginPath();g.moveTo(-16,-7);g.lineTo(-8,-7);g.lineTo(2,-16);g.lineTo(2,16);g.lineTo(-8,7);g.lineTo(-16,7);g.closePath();g.fill();
   if(VOLG>0){g.beginPath();g.arc(2,0,9,-.9,.9);g.stroke();}
   if(VOLG===1){g.beginPath();g.arc(2,0,17,-.9,.9);g.stroke();}
@@ -760,6 +760,60 @@ function clic(h){
   if(modo()==='pc'){if(attesa&&attesa.filtro(h)){const a=attesa;attesa=null;a.ok(h);}else if(ammetti&&!attesa){pre=h;}}
   else{if(h.k==='carta')clicCarta(h.v);else if(h.k==='slot')clicSlot(h.v);else if(h.k==='via'){if(slotsDi(PR.prog).every(s=>s.card))esegui();else S.boing();}}}
 
+// ---------- introduzione: i pezzi a uno a uno, il bambino tocca quello acceso ----------
+const INTRO={
+  domanda:{t:'Vuoi sapere come è fatto il computer?',b:[560,190,520,150]},
+  kb:{t:'Con la TASTIERA scrivi al computer.',b:[420,540,330,130]},
+  ram:{t:'La RAM ricorda finché il computer è acceso.',b:[800,110,330,130]},
+  cpu:{t:'La CPU fa i conti.',b:[760,540,230,130]},
+  dsk:{t:"L'HARD DISK ricorda anche da spento.",b:[620,540,330,130]},
+  mon:{t:'Sul MONITOR vedi cosa fa il computer.',b:[500,120,330,130]},
+  via:{t:'Adesso lo sai. Si parte!',b:[50,100,370,130]},
+};
+let intro=null;   // {passo, acceso}: acceso = il pezzo toccato sta parlando
+async function introduzione(){
+  gen++;tweens.length=0;attesa=null;pre=null;ammetti=false;liv=0;fineLivello=false;biglietto=[];parti=[];aq.on=0;pc.nuovo={};taci(true);ripristinaPC();attivi(3);metti('kb');rb.pacco=null;rb.faccia='felice';
+  for(const passo of Object.keys(INTRO)){
+    intro={passo,acceso:false};ultimoClic=performance.now();bolla=null;
+    const premi=passo==='domanda'||passo==='via';
+    if(premi){narra=true;di(INTRO[passo].t);}
+    await prossimoClic(h=>h.k==='intro');S.clic();
+    if(!premi){
+      intro.acceso=true;pc.nuovo[passo]=0;S.nuovo();
+      if(passo==='ram')pc.ram=['3','5'];
+      if(passo==='cpu'){pc.cpuOn=true;pc.cpuRis='8';tw(pc,{cpuGira:pc.cpuGira+6},1800).catch(()=>{});}
+      if(passo==='dsk')pc.dsk='5';
+      if(passo==='mon')pc.mon='8';
+      narra=true;di(INTRO[passo].t);await Wt(2600);await fineVoce();await Wt(500);pc.cpuOn=false;
+    }
+    taci(true);narra=false;
+  }
+  intro=null;carica(0);
+}
+function disegnaIntro(){
+  const {passo,acceso}=intro,premi=passo==='domanda'||passo==='via';
+  const dsk=()=>{const l=liv;liv=4;disegnaDSK(false,false);liv=l;};   // senza il tasto Salva
+  const R={kb:[KB.x,KB.y,KB.w,KB.h,18,125,486,15,'TASTIERA'],ram:[450,60,300,170,16,690,85,17,'RAM'],cpu:[CPU.x,CPU.y,CPU.w,CPU.h,18,600,692,17,'CPU'],
+    dsk:[DSK.x,DSK.y,DSK.w,DSK.h,12,1130,692,17,'HARD DISK'],mon:[MON.x,MON.y,MON.w,MON.h,16,MON.x+MON.w-75,MON.y+MON.h-20,15,'MONITOR']};
+  const pezzo={kb:()=>disegnaKB(null),ram:()=>disegnaRAM(false),cpu:()=>disegnaCPU(),dsk,mon:()=>disegnaMON()};
+  const nome=k=>{const r=R[k];etichetta(r[8],r[5],r[6],k,{sz:r[7]});};
+  bus({kb:1,mon:1,ram:1,cpu:1,dsk:1});
+  for(const k in pezzo)if(k!==passo){pezzo[k]();nome(k);}
+  if(passo!=='via'){g.fillStyle='rgba(10,20,30,.62)';g.fillRect(0,0,W,H);}
+  hit=[];
+  if(!premi){
+    const r=R[passo];pezzo[passo]();nome(passo);hit=[];
+    if(!acceso){clicca(r[0],r[1],r[2],r[3],'intro');luce(r[0],r[1],r[2],r[3],r[4]);}
+  }else{
+    const via=passo==='via';
+    rb.x=via?640:400;rb.y=520;rb.s=1.8;rb.dir=1;rb.faccia='felice';rb.mano=.5+.5*Math.sin(tempo*6);robot();
+    const x=via?790:735,y=430,w=170,h=100;
+    g.save();g.shadowColor=GIA;g.shadowBlur=36*(.4+.6*pulsa(false));rr(x,y,w,h,26,VER,'#fff',8);g.restore();
+    g.beginPath();g.moveTo(x+64,y+24);g.lineTo(x+122,y+50);g.lineTo(x+64,y+76);g.closePath();g.fillStyle='#fff';g.fill();
+    clicca(x,y,w,h,'intro');luce(x,y,w,h,26);
+  }
+  disegnaParti(true);disegnaBolla(...INTRO[passo].b,true);disegnaProgresso();disegnaVolume();
+}
 // ---------- disegno di tutto ----------
 function schermataIniziale(){sfondo();
   rr(W/2-300,80,600,120,26,'#fff7d6','#d9a21c',8);
@@ -772,6 +826,7 @@ function schermataIniziale(){sfondo();
 function attesaTasti(){if(!(attesa||ammetti)||modo()!=='pc')return null;const b=biglietto.find(x=>!x.fatto&&(x.t==='d'||x.t==='o'||x.t==='l'));if(!b)return null;return b.t==='l'?['2','3','5','7']:[b.v];}   // 'l' = un tasto qualsiasi, scelto dal bambino
 function disegna(){hit=[];
   if(inizio){schermataIniziale();disegnaVolume();return;}
+  if(intro){sfondo();disegnaParti(false);disegnaIntro();return;}
   sfondo();disegnaParti(false);   // i coriandoli stanno sullo sfondo: mai sulla faccia, sui numeri o sulle scritte
   if(modo()==='pc'){
     bus({kb:1,mon:1,ram:pc.attivi.ram,cpu:pc.attivi.cpu,dsk:pc.attivi.dsk});
@@ -800,7 +855,7 @@ function ciclo(t){const dt=Math.min(.05,(t-prima)/1000);prima=t;aggiorna(dt);dis
 requestAnimationFrame(ciclo);
 
 // per le prove automatiche (mai usato dal bambino)
-window.__pc={get liv(){return liv;},get fatti(){return fatti;},get zoom(){return pc.zoom;},get fine(){return fineLivello;},get inizio(){return inizio;},set vel(v){vel=v;},
+window.__pc={get intro(){return intro&&intro.passo;},get liv(){return liv;},get fatti(){return fatti;},get zoom(){return pc.zoom;},get fine(){return fineLivello;},get inizio(){return inizio;},set vel(v){vel=v;},
   carica(n){inizio=false;carica(n);},get pc(){return pc;},get PR(){return PR;},get bolla(){return bolla&&!bolla.fine&&bolla.testo;},ev(n){return EV[n]||0;},get mancano(){return MANCANO;},get voci(){return VOCI;},get hit(){return hit;},get biglietto(){return biglietto;},
   slots(){return slotsDi(PR.prog).map(s=>({id:s.id,card:s.card}));},get sol(){return cfgR().sol;},get rounds(){return PR.rounds;},get aq(){return aq;}};
 </script>
