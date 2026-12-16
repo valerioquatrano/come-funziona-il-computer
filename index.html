@@ -49,7 +49,7 @@ if (navigator.webdriver && window.speechSynthesis) speechSynthesis.speak = () =>
 'use strict';
 // ===== Come funziona il computer: gioco 2D per bambini di 6 anni (non lettori), solo mouse =====
 // Livelli 1-4: i pezzi del computer (tastiera, monitor, bus, RAM, CPU, hard disk).
-// Livelli 5-10: il programma sta nella RAM, la CPU legge un blocco alla volta (passi di Scratch).
+// Livelli 5-8: il programma sta nella RAM, la CPU legge un blocco alla volta (passi di Scratch).
 const cv=document.getElementById('c'), g=cv.getContext('2d');
 const W=1280,H=720;
 function adatta(){const s=Math.min(innerWidth/W,innerHeight/H);cv.style.width=W*s+'px';cv.style.height=H*s+'px';}
@@ -146,7 +146,7 @@ function spunta(x,y,s,col=VER){g.beginPath();g.moveTo(x-s,y);g.lineTo(x-s*.3,y+s
 // ---------- stato ----------
 let fatti=[];try{fatti=JSON.parse(localStorage.getItem('computer-fatti')||'[]');}catch(e){}
 let liv=0, gen=0, inizio=true, vel=1, fineLivello=false;
-const NLIV=10;
+const NLIV=8;
 const CANC={cancellato:1};
 let attesa=null;                 // clic in arrivo
 let pre=null, ammetti=false;     // durante l'introduzione il clic giusto viene tenuto da parte e vale subito dopo
@@ -549,7 +549,7 @@ async function livello4(){
   di(FRASI.hd[1]);await Wt(2800);await fineVoce();
   taci();await vittoria();}
 
-// ---------- livelli 5-10: il programma sta nella RAM ----------
+// ---------- livelli 5-8: il programma sta nella RAM ----------
 let nid=0;
 const sl=()=>({k:'slot',card:null,id:nid++});
 const box=(head,kids,n)=>({k:'box',head,kids,n,id:nid++});
@@ -568,10 +568,6 @@ const ROUNDS=[
      frase:'Il blocco ripeti ripete cinque volte quello che c\'è dentro. Dentro mettiamo un passo, così BIT fa cinque passi!',ord:'Metti dentro il blocco ripeti: la freccia a destra.'}],
   [{n:4,start:1,dir:1,flags:[0,3],rimbalza:true,pal:[PASSO,RUOTA,ATT],sol:[PASSO],mk:()=>[box('sempre',[sl()])],
      frase:'Il blocco per sempre ripete quello che c\'è dentro senza mai fermarsi. Dentro mettiamo un passo: BIT va avanti e indietro fino alle due bandiere!',ord:'Metti dentro il blocco per sempre: la freccia.'}],
-  [{n:5,start:1,dir:1,flags:[0],pal:[PASSO,RUOTA,ATT],sol:[RUOTA,PASSO],mk:()=>[box('sempre',[se(sl(),sl())])],
-     frase:'Se c\'è il muro, la CPU del computer mi fa girare. Altrimenti faccio un passo!',ord:'Nel posto del muro metti la curva a U, nell\'altro posto la freccia.'}],
-  [{n:4,start:0,dir:1,amico:3,pal:[...FRECCE,DIRE,PENSA],sol:[DESTRA,DESTRA,DIRE],mk:()=>[sl(),sl(),sl()],
-     frase:'Il robottino amico dorme! Se la CPU del computer mi fa dire qualcosa, si sveglia. Se penso soltanto, non mi sente.'}],
 ];
 // prima si ORDINA cosa mettere, poi, a round riuscito, si SPIEGA cosa è successo; dopo 2 errori l'ordine si ripete (utente 9/12/2026:
 // «se non capisce devi dirgli tu come fare… avanza, avanza, aspetta e poi avanza… prima gli ordini e poi gli spieghi che cosa è successo»)
@@ -583,8 +579,7 @@ const SPR=[   // una spiegazione per ogni round, voce della narratrice; liv-4 = 
  ['Il cancello era chiuso. Il blocco con il cronometro ha fatto aspettare BIT: intanto il cancello si è aperto e BIT è passato.','La bandiera era a sinistra. Con la freccia a sinistra BIT è andato da quella parte, una casella per ogni blocco.'],
  ['Il blocco ripeti ha ripetuto il passo cinque volte. La CPU del computer lo ha letto cinque volte, e noi lo abbiamo messo una volta sola.'],
  ['Il blocco per sempre ripete i suoi blocchi senza fermarsi. BIT va avanti e indietro finché ha preso le due bandiere.'],
- ['Il blocco se controlla davanti a BIT. Se c\'è il muro, BIT gira. Altrimenti fa un passo. La CPU del computer decide ogni volta.'],
- ['Il robottino amico ha sentito il fumetto e si è svegliato. Pensare soltanto non basta: per svegliarlo bisogna dire.']];
+];
 // ogni blocco nuovo, la prima volta che compare, viene indicato (luce + freccia) e spiegato: «Questo blocco… fa…» (utente 9/12/2026: «non si intuisce da solo»)
 const SPIEGAB={frecce:'Adesso hai due frecce: sinistra e destra. Scegli tu da che parte va BIT!',[PASSO]:'Questo blocco, la freccia, fa fare un passo a BIT.',[ATT]:'Questo blocco, il cronometro, fa aspettare BIT per un momento.',[RUOTA]:'Questo blocco, la curva a U, fa voltare BIT e lo fa tornare indietro.',[DIRE]:'Questo blocco, il fumetto, fa dire una cosa a BIT, così il robottino amico la sente.',[PENSA]:'Questo blocco, la nuvoletta, fa pensare BIT, ma nessuno lo sente.',
  ripeti:'Questo blocco, ripeti, ripete cinque volte tutto quello che c\'è dentro.',sempre:'Questo blocco, per sempre, ripete tutto quello che c\'è dentro, senza mai fermarsi.',se:'Questo blocco, se, guarda davanti a BIT. Se c\'è il muro fa la prima cosa, altrimenti fa la seconda.'};
@@ -600,7 +595,7 @@ const cfgR=()=>PR.rounds[PR.r];
 function caricaRound(){const c=cfgR();nid=1000*(liv+1)+PR.r*100;PR.prog=c.mk();PR.fallimenti=0;PR.hintOn=false;PR.esegue=false;ripristinaStage();}
 function ripristinaStage(){const c=cfgR();PR.cell=c.start;PR.dir=c.dir;PR.bandiere=new Set();PR.gatoSveglio=false;PR.cancello=0;PR.tick=0;PR.fumetto=null;PR.cur=null;
   rb.x=cellaX(c.start);rb.y=STY;rb.dir=c.dir;rb.s=.62;rb.faccia='ok';rb.rot=0;rb.salto=0;rb.sq=0;rb.stelle=0;rb.pacco=null;}
-// livelli 5-10: lo stesso computer dei livelli 1-4; la RAM è larga e tiene i blocchi, BIT cammina sul cavo BUS
+// livelli 5-8: lo stesso computer dei livelli 1-4; la RAM è larga e tiene i blocchi, BIT cammina sul cavo BUS
 const PNL={x:30,y:52,w:720,h:248}, SCH={x:90,y:0,w:1100,h:0}, STY=410;
 function cellaW(){return Math.min(150,SCH.w/cfgR().n);}
 function cellaX(c){const cw=cellaW(),n=cfgR().n;return SCH.x+SCH.w/2-n*cw/2+c*cw+cw/2;}
@@ -740,7 +735,7 @@ function pos(e){const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*
 function primoNonFatto(){for(let i=0;i<NLIV;i++)if(!fatti.includes(i))return i;return 0;}
 cv.addEventListener('pointerdown',e=>{const {x,y}=pos(e);audio();if(AC&&AC.state==='suspended')AC.resume();scintilleClic(x,y);sfx('bip',.6);
   for(let i=hit.length-1;i>=0;i--){const h=hit[i];if(h.k==='volume'&&x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h){cambiaVol();return;}}   // il volume si tocca sempre, anche prima di giocare
-  if(inizio){inizio=false;ultimoClic=performance.now();if(!fatti.length)guarda(introduzione);else carica(primoNonFatto());return;}
+  if(inizio){inizio=false;ultimoClic=performance.now();if(daPremiare()){premiaSubito();return;}if(!fatti.length)guarda(introduzione);else carica(primoNonFatto());return;}
   for(let i=hit.length-1;i>=0;i--){const h=hit[i];if(x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h){ultimoClic=performance.now();clic(h);return;}}});
 cv.addEventListener('pointermove',e=>{const {x,y}=pos(e);let su=inizio;for(const h of hit)if(x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h){su=true;}cv.style.cursor=su?'pointer':'default';});
 function cambiaVol(){VOLG=VOLG===1?.5:VOLG===.5?0:1;try{localStorage.setItem('computer-vol',String(VOLG));}catch(e){}
@@ -816,12 +811,16 @@ function disegnaIntro(){
   }
   disegnaParti(true);disegnaBolla(...INTRO[passo].b,true);disegnaProgresso();disegnaVolume();
 }
-// ---------- premiazione di Einstein dopo il decimo livello (Valerio 12/12/2026); la chiama ej.js ----------
+// ---------- premiazione di Einstein dopo l'ottavo livello (Valerio 12/12/2026); la chiama ej.js ----------
 let premio=null;const PREMIO={ein:{t:'Bravissimo! Sai come funziona il computer!'}};
-window.PREMIAZIONE=(b,base)=>{const img=new Image();
+window.PREMIAZIONE=(b,base)=>{try{localStorage.setItem('computer-premiato','1');}catch(e){}const img=new Image();
   img.onload=()=>{gen++;tweens.length=0;attesa=null;pre=null;ammetti=false;intro=null;inizio=false;fineLivello=false;biglietto=[];bolla=null;evid=[];parti=[];taci(true);fermaSuoni();ripristinaPC();narra=false;
     premio={t:5.6,passi:0,nome:b[1],img,voce:base+'voci/badge-'+b[0]+'.mp3',audio:null};marca('premio');};
   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(b[2].replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="740" height="480" '));return true;};
+// chi aveva già finito gli 8 livelli (fermo al 9 o al 10) riceve il badge appena riapre il gioco (Valerio 16/12/2026)
+function daPremiare(){let gia=null;try{gia=localStorage.getItem('computer-premiato');}catch(e){}return !gia&&[...Array(NLIV).keys()].every(i=>fatti.includes(i));}
+function premiaSubito(){carica(NLIV-1);const s=document.createElement('script');s.src='/giochi-junior/badge.js';
+  s.onload=()=>{const b=(window.BADGE||[]).find(x=>x[0]==='computer');if(b)window.PREMIAZIONE(b,'/giochi-junior/');};document.head.appendChild(s);}
 function chiudiPremio(){premio=null;parti=[];fineLivello=true;rb.s=1;rb.occhiali=0;metti('ram');S.clic();}
 const morbido=u=>{u=Math.max(0,Math.min(1,u));return 1-Math.pow(1-u,3);};
 function scrittona(s,x,y,size,col){g.font='900 '+size+'px system-ui,"Segoe UI",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=size*.2;g.strokeStyle=SCU;g.strokeText(s,x,y);g.fillStyle=col;g.fillText(s,x,y);}
